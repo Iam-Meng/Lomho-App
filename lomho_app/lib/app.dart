@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import 'screens/welcome_screen.dart';
+import 'ui/screens/onboarding/welcome_screen.dart';
 
 class LomhoApp extends StatelessWidget {
   const LomhoApp({super.key});
