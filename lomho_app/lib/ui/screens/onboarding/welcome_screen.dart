@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../theme/app_colors.dart';
 
 class WelcomeScreen extends StatefulWidget {
   const WelcomeScreen({super.key});
@@ -45,18 +46,18 @@ class _WelcomeState extends State<WelcomeScreen> {
           decoration: InputDecoration(
             hintText: 'Enter your name here',
             filled: true,
-            fillColor: Colors.white,
+            fillColor: AppColors.surface,
             contentPadding: const EdgeInsets.symmetric(
               horizontal: 16,
               vertical: 14,
             ),
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(16),
-              borderSide: const BorderSide(color: Color(0xFFE4E6EE)),
+              borderSide: const BorderSide(color: AppColors.border),
             ),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(16),
-              borderSide: const BorderSide(color: Color(0xFFE4E6EE)),
+              borderSide: const BorderSide(color: AppColors.border),
             ),
           ),
         ),
@@ -67,16 +68,16 @@ class _WelcomeState extends State<WelcomeScreen> {
             fontSize: 11,
             fontWeight: FontWeight.w700,
             letterSpacing: 0.8,
-            color: Colors.grey,
+            color: AppColors.textSecondary,
           ),
         ),
         const SizedBox(height: 8),
         Container(
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: AppColors.surface,
             borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: const Color(0xFFE4E6EE)),
+            border: Border.all(color: AppColors.border),
           ),
           child: Row(
             children: [
@@ -85,13 +86,13 @@ class _WelcomeState extends State<WelcomeScreen> {
                 height: 44,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: const Color(0xFF4C5FD5),
+                  color: AppColors.mint,
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Text(
                   _buildInitials(),
                   style: const TextStyle(
-                    color: Colors.white,
+                    color: AppColors.navy,
                     fontWeight: FontWeight.bold,
                     fontSize: 15,
                   ),
@@ -103,7 +104,7 @@ class _WelcomeState extends State<WelcomeScreen> {
                 children: [
                   const Text(
                     'Welcome to Lomho',
-                    style: TextStyle(fontSize: 12, color: Colors.grey),
+                    style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
                   ),
                   Text(
                     _buildGreeting(),
@@ -238,9 +239,9 @@ class NavPanel extends StatelessWidget {
               width: 40,
               height: 40,
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: AppColors.surface,
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: const Color(0xFFE4E6EE)),
+                border: Border.all(color: AppColors.border),
               ),
               child: const Icon(Icons.chevron_left, size: 22),
             ),
@@ -257,8 +258,8 @@ class NavPanel extends StatelessWidget {
                 height: 6,
                 decoration: BoxDecoration(
                   color: isActive
-                      ? const Color(0xFF4C5FD5)
-                      : const Color(0xFFE4E6EE),
+                      ? AppColors.mint
+                      : AppColors.border,
                   borderRadius: BorderRadius.circular(999),
                 ),
               );
@@ -278,7 +279,7 @@ class NavPanel extends StatelessWidget {
         const SizedBox(height: 10),
         Text(
           description,
-          style: const TextStyle(fontSize: 15, color: Colors.grey, height: 1.4),
+          style: const TextStyle(fontSize: 15, color: AppColors.textSecondary, height: 1.4),
         ),
         if (bodyContent != null) ...[const SizedBox(height: 20), bodyContent!],
         const SizedBox(height: 24),
@@ -288,7 +289,7 @@ class NavPanel extends StatelessWidget {
           child: FilledButton(
             onPressed: onNext,
             style: FilledButton.styleFrom(
-              backgroundColor: const Color(0xFF14181F),
+              backgroundColor: AppColors.navy,
               shape: const StadiumBorder(),
             ),
             child: Row(
@@ -307,7 +308,7 @@ class NavPanel extends StatelessWidget {
             child: Text(
               footerText!,
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 12, color: Colors.grey),
+              style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
             ),
           ),
         ],
