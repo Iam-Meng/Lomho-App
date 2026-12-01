@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/Lomho_Logo.webp" alt="Lomho logo" width="120" />
+  <img src="./lomho_app/assets/Lomho_Logo.webp" alt="Lomho logo" width="120" />
 </p>
 
 <h1 align="center">Lomho</h1>
@@ -50,7 +50,7 @@ You choose a limit for one category. The less you spend, the better the medal.
 
 ## Use case diagram
 
-![Lomho use case diagram](Lomho_UseCaseDiagram.png)
+![Lomho use case diagram](./lomho_app/Lomho_UseCaseDiagram.png)
 
 ## Project structure
 
