@@ -44,15 +44,15 @@ class _MainNavigationState extends State<MainNavigation> {
       body: IndexedStack(
         index: _index,
         children: [
-          HomeScreen(
-            settings: widget.settings,
-            accounts: _accounts,
-            records: _records,
-            challenges: _challenges,
-            onAddRecord: _openAddRecord,
-            onSeeRecords: () => _select(1),
-            onSeeChallenges: () => _select(2),
-          ),
+          // HomeScreen(
+          //   settings: widget.settings,
+          //   accounts: _accounts,
+          //   records: _records,
+          //   challenges: _challenges,
+          //   onAddRecord: _openAddRecord,
+          //   onSeeRecords: () => _select(1),
+          //   onSeeChallenges: () => _select(2),
+          // ),
           const RecordsScreen(),
           const ChallengesScreen(),
           const AccountScreen(),

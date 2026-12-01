@@ -13,7 +13,8 @@ class MoneyRecord {
   final RecordType type;
   final Money money;
   final Category? category; // null for a transfer
-  final String? customName; // the typed name for "More" or "Other", example: "Haircut"
+  final String?
+  customName; // the typed name for "More" or "Other", example: "Haircut"
   final Account account; // money comes out of it (or goes in, for income)
   final Account? toAccount; // only for a transfer: where the money goes
   final DateTime dateTime; // date AND time (the Report needs the time)

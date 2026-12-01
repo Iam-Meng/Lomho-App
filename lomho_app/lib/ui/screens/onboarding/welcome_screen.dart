@@ -14,41 +14,58 @@ class WelcomeScreen extends StatefulWidget {
 
 class _WelcomeState extends State<WelcomeScreen> {
   int _currentStep = 1;
-  final TextEditingController _nameController = TextEditingController();
+  final TextEditingController _firstNameController = TextEditingController();
+  final TextEditingController _lastNameController = TextEditingController();
 
   @override
   void dispose() {
-    _nameController.dispose();
+    _firstNameController.dispose();
+    _lastNameController.dispose();
     super.dispose();
   }
 
-  String _buildInitials() {
-    final name = _nameController.text.trim();
-    final nameInitial = name.isNotEmpty ? name[0].toUpperCase() : '';
-    return nameInitial;
+  /// Built from what is typed so far. The preview uses its greeting()
+  /// (first name only) and initials() (first + last), same as Home.
+  UserSettings get _typedSettings => UserSettings(
+    firstName: _firstNameController.text.trim(),
+    lastName: _lastNameController.text.trim(),
+  );
+
+  /// Both names are required before the user can continue.
+  bool get _canContinue =>
+      _firstNameController.text.trim().isNotEmpty &&
+      _lastNameController.text.trim().isNotEmpty;
+
+  void _finish() {
+    final settings = _typedSettings..onboarded = true;
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute(builder: (_) => MainNavigation(settings: settings)),
+    );
   }
 
-  String _buildGreeting() {
-    final name = _nameController.text.trim();
-    if (name.isEmpty) return 'Hi there';
-    return 'Hi, $name';
-  }
-
-  Widget _buildNameStepContent() {
+  Widget _buildNameField({
+    required String label,
+    required String hint,
+    required TextEditingController controller,
+    required TextInputAction action,
+    ValueChanged<String>? onSubmitted,
+  }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
-          'Your Name',
-          style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+        Text(
+          label,
+          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
         ),
         const SizedBox(height: 6),
         TextField(
-          controller: _nameController,
-          textInputAction: TextInputAction.next,
+          controller: controller,
+          textInputAction: action,
+          textCapitalization: TextCapitalization.words,
           onChanged: (_) => setState(() {}),
+          onSubmitted: onSubmitted,
           decoration: InputDecoration(
-            hintText: 'Enter your name here',
+            hintText: hint,
             filled: true,
             fillColor: AppColors.surface,
             contentPadding: const EdgeInsets.symmetric(
@@ -64,6 +81,31 @@ class _WelcomeState extends State<WelcomeScreen> {
               borderSide: const BorderSide(color: AppColors.border),
             ),
           ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildNameStepContent() {
+    final preview = _typedSettings;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _buildNameField(
+          label: 'First name',
+          hint: 'e.g. Dom',
+          controller: _firstNameController,
+          action: TextInputAction.next,
+        ),
+        const SizedBox(height: 16),
+        _buildNameField(
+          label: 'Last name',
+          hint: 'e.g. Phal',
+          controller: _lastNameController,
+          action: TextInputAction.done,
+          onSubmitted: (_) {
+            if (_canContinue) _finish();
+          },
         ),
         const SizedBox(height: 36),
         const Text(
@@ -94,7 +136,7 @@ class _WelcomeState extends State<WelcomeScreen> {
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Text(
-                  _buildInitials(),
+                  preview.initials(),
                   style: const TextStyle(
                     color: AppColors.navy,
                     fontWeight: FontWeight.bold,
@@ -114,7 +156,7 @@ class _WelcomeState extends State<WelcomeScreen> {
                     ),
                   ),
                   Text(
-                    _buildGreeting(),
+                    preview.greeting(),
                     style: const TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.bold,
@@ -132,7 +174,12 @@ class _WelcomeState extends State<WelcomeScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      // Same color as the welcome picture's own background, so the
+      // picture blends into the page instead of looking like a box.
+      backgroundColor: AppColors.welcomeBackground,
       appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        surfaceTintColor: Colors.transparent,
         title: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -194,17 +241,8 @@ class _WelcomeState extends State<WelcomeScreen> {
                       });
                     },
                     bodyContent: _buildNameStepContent(),
-                    onNext: () {
-                      final settings = UserSettings(
-                        firstName: _nameController.text.trim(),
-                        onboarded: true,
-                      );
-                      Navigator.of(context).pushReplacement(
-                        MaterialPageRoute(
-                          builder: (_) => MainNavigation(settings: settings),
-                        ),
-                      );
-                    },
+                    // null disables the button until both names are filled.
+                    onNext: () {},
                     footerText: 'You can change it later in Settings.',
                   ),
                 ),
@@ -221,7 +259,7 @@ class NavPanel extends StatelessWidget {
   final int totalSteps;
   final String stepLabel;
   final String buttonText;
-  final VoidCallback onNext;
+  final VoidCallback? onNext; // null = button disabled
   final VoidCallback? onBack;
   final Widget? bodyContent;
   final String? footerText;

@@ -22,6 +22,8 @@ class AppColors {
   static const Color background = Color(0xFFF6F8FA);
   static const Color surface = Colors.white;
   static const Color border = Color(0xFFE4E6EE);
+  // Matches the background baked into assets/welcome-screen-riel-usd.webp.
+  static const Color welcomeBackground = Color(0xFFF5F3FB); // soft lavender
 
   // Text
   static const Color textPrimary = navy;
