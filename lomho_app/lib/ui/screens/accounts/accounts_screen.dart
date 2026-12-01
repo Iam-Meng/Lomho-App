@@ -4,14 +4,13 @@ class AccountScreen extends StatefulWidget {
   const AccountScreen({super.key});
 
   @override
-  State<AccountScreen> createState() => _AccountDashboardState();
+  State<AccountScreen> createState() => _AccountScreenState();
 }
 
-class _AccountDashboardState extends State<AccountScreen>{
-
+class _AccountScreenState extends State<AccountScreen> {
   @override
   Widget build(BuildContext context) {
-    // TODO: implement build
-    throw UnimplementedError();
+    // TODO: Show accounts, balances, Add account and Transfer.
+    return const Scaffold(body: Center(child: Text('Accounts')));
   }
 }

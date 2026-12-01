@@ -4,6 +4,8 @@ import 'currency.dart';
 import 'money.dart';
 import 'money_record.dart';
 
+// TODO: Delete and Change later
+
 /// Where a challenge is now.
 enum ChallengeStatus { running, finished, failed }
 
@@ -100,6 +102,40 @@ class Challenge {
       return false;
     }
     return isActiveOn(record.dateTime);
+  }
+
+  /// Total spent so far on this challenge, in the challenge's currency.
+  /// Only records that match() count.
+  Money spent(List<MoneyRecord> records) {
+    int total = 0;
+    for (MoneyRecord r in records) {
+      if (matches(r)) {
+        total = total + r.amountIn(currency()).amount;
+      }
+    }
+    return Money(amount: total, currency: currency());
+  }
+
+  /// The medal you would get if the challenge ended now.
+  /// null = already over the limit (it would fail).
+  Medal? paceMedal(Money spent) {
+    if (limit.amount <= 0) {
+      return null;
+    }
+    double used = spent.amount / limit.amount;
+    if (used > 1) {
+      return null;
+    }
+    if (used <= 0.25) {
+      return Medal.gold;
+    }
+    if (used <= 0.5) {
+      return Medal.silver;
+    }
+    if (used <= 0.75) {
+      return Medal.bronze;
+    }
+    return Medal.none;
   }
 
   /// Removes the time: 8 Nov 2026 21:12 -> 8 Nov 2026 00:00.

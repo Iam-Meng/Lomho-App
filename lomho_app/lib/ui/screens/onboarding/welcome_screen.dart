@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
+
 import '../../theme/app_colors.dart';
+
+import '../../../model/user_settings.dart';
+import '../../widgets/main_navigation.dart';
 
 class WelcomeScreen extends StatefulWidget {
   const WelcomeScreen({super.key});
@@ -104,7 +108,10 @@ class _WelcomeState extends State<WelcomeScreen> {
                 children: [
                   const Text(
                     'Welcome to Lomho',
-                    style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: AppColors.textSecondary,
+                    ),
                   ),
                   Text(
                     _buildGreeting(),
@@ -188,7 +195,15 @@ class _WelcomeState extends State<WelcomeScreen> {
                     },
                     bodyContent: _buildNameStepContent(),
                     onNext: () {
-                      // Go to home dashboard, TBC...
+                      final settings = UserSettings(
+                        firstName: _nameController.text.trim(),
+                        onboarded: true,
+                      );
+                      Navigator.of(context).pushReplacement(
+                        MaterialPageRoute(
+                          builder: (_) => MainNavigation(settings: settings),
+                        ),
+                      );
                     },
                     footerText: 'You can change it later in Settings.',
                   ),
@@ -257,9 +272,7 @@ class NavPanel extends StatelessWidget {
                 width: isActive ? 22 : 18,
                 height: 6,
                 decoration: BoxDecoration(
-                  color: isActive
-                      ? AppColors.mint
-                      : AppColors.border,
+                  color: isActive ? AppColors.mint : AppColors.border,
                   borderRadius: BorderRadius.circular(999),
                 ),
               );
@@ -279,7 +292,11 @@ class NavPanel extends StatelessWidget {
         const SizedBox(height: 10),
         Text(
           description,
-          style: const TextStyle(fontSize: 15, color: AppColors.textSecondary, height: 1.4),
+          style: const TextStyle(
+            fontSize: 15,
+            color: AppColors.textSecondary,
+            height: 1.4,
+          ),
         ),
         if (bodyContent != null) ...[const SizedBox(height: 20), bodyContent!],
         const SizedBox(height: 24),
@@ -308,7 +325,10 @@ class NavPanel extends StatelessWidget {
             child: Text(
               footerText!,
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+              style: const TextStyle(
+                fontSize: 12,
+                color: AppColors.textSecondary,
+              ),
             ),
           ),
         ],
