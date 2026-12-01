@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 
-import '../../theme/app_colors.dart';
-
-import '../../../model/user_settings.dart';
-import '../../widgets/main_navigation.dart';
+void main() {
+  runApp(
+    const MaterialApp(debugShowCheckedModeBanner: false, home: WelcomeScreen()),
+  );
+}
 
 class WelcomeScreen extends StatefulWidget {
   const WelcomeScreen({super.key});
@@ -14,98 +15,56 @@ class WelcomeScreen extends StatefulWidget {
 
 class _WelcomeState extends State<WelcomeScreen> {
   int _currentStep = 1;
-  final TextEditingController _firstNameController = TextEditingController();
-  final TextEditingController _lastNameController = TextEditingController();
+  final TextEditingController _nameController = TextEditingController();
 
   @override
   void dispose() {
-    _firstNameController.dispose();
-    _lastNameController.dispose();
+    _nameController.dispose();
     super.dispose();
   }
 
-  /// Built from what is typed so far. The preview uses its greeting()
-  /// (first name only) and initials() (first + last), same as Home.
-  UserSettings get _typedSettings => UserSettings(
-    firstName: _firstNameController.text.trim(),
-    lastName: _lastNameController.text.trim(),
-  );
-
-  /// Both names are required before the user can continue.
-  bool get _canContinue =>
-      _firstNameController.text.trim().isNotEmpty &&
-      _lastNameController.text.trim().isNotEmpty;
-
-  void _finish() {
-    final settings = _typedSettings..onboarded = true;
-    Navigator.of(context).pushReplacement(
-      MaterialPageRoute(builder: (_) => MainNavigation(settings: settings)),
-    );
+  String _buildInitials() {
+    final name = _nameController.text.trim();
+    final nameInitial = name.isNotEmpty ? name[0].toUpperCase() : '';
+    return nameInitial;
   }
 
-  Widget _buildNameField({
-    required String label,
-    required String hint,
-    required TextEditingController controller,
-    required TextInputAction action,
-    ValueChanged<String>? onSubmitted,
-  }) {
+  String _buildGreeting() {
+    final name = _nameController.text.trim();
+    if (name.isEmpty) return 'Hi there';
+    return 'Hi, $name';
+  }
+
+  Widget _buildNameStepContent() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          label,
-          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+        const Text(
+          'Your Name',
+          style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
         ),
         const SizedBox(height: 6),
         TextField(
-          controller: controller,
-          textInputAction: action,
-          textCapitalization: TextCapitalization.words,
+          controller: _nameController,
+          textInputAction: TextInputAction.next,
           onChanged: (_) => setState(() {}),
-          onSubmitted: onSubmitted,
           decoration: InputDecoration(
-            hintText: hint,
+            hintText: 'Enter your name here',
             filled: true,
-            fillColor: AppColors.surface,
+            fillColor: Colors.white,
             contentPadding: const EdgeInsets.symmetric(
               horizontal: 16,
               vertical: 14,
             ),
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(16),
-              borderSide: const BorderSide(color: AppColors.border),
+              borderSide: const BorderSide(color: Color(0xFFE4E6EE)),
             ),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(16),
-              borderSide: const BorderSide(color: AppColors.border),
+              borderSide: const BorderSide(color: Color(0xFFE4E6EE)),
             ),
           ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildNameStepContent() {
-    final preview = _typedSettings;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _buildNameField(
-          label: 'First name',
-          hint: 'e.g. Dom',
-          controller: _firstNameController,
-          action: TextInputAction.next,
-        ),
-        const SizedBox(height: 16),
-        _buildNameField(
-          label: 'Last name',
-          hint: 'e.g. Phal',
-          controller: _lastNameController,
-          action: TextInputAction.done,
-          onSubmitted: (_) {
-            if (_canContinue) _finish();
-          },
         ),
         const SizedBox(height: 36),
         const Text(
@@ -114,16 +73,16 @@ class _WelcomeState extends State<WelcomeScreen> {
             fontSize: 11,
             fontWeight: FontWeight.w700,
             letterSpacing: 0.8,
-            color: AppColors.textSecondary,
+            color: Colors.grey,
           ),
         ),
         const SizedBox(height: 8),
         Container(
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            color: AppColors.surface,
+            color: Colors.white,
             borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: AppColors.border),
+            border: Border.all(color: const Color(0xFFE4E6EE)),
           ),
           child: Row(
             children: [
@@ -132,13 +91,13 @@ class _WelcomeState extends State<WelcomeScreen> {
                 height: 44,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: AppColors.mint,
+                  color: const Color(0xFF4C5FD5),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Text(
-                  preview.initials(),
+                  _buildInitials(),
                   style: const TextStyle(
-                    color: AppColors.navy,
+                    color: Colors.white,
                     fontWeight: FontWeight.bold,
                     fontSize: 15,
                   ),
@@ -150,13 +109,10 @@ class _WelcomeState extends State<WelcomeScreen> {
                 children: [
                   const Text(
                     'Welcome to Lomho',
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: AppColors.textSecondary,
-                    ),
+                    style: TextStyle(fontSize: 12, color: Colors.grey),
                   ),
                   Text(
-                    preview.greeting(),
+                    _buildGreeting(),
                     style: const TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.bold,
@@ -174,12 +130,7 @@ class _WelcomeState extends State<WelcomeScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      // Same color as the welcome picture's own background, so the
-      // picture blends into the page instead of looking like a box.
-      backgroundColor: AppColors.welcomeBackground,
       appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        surfaceTintColor: Colors.transparent,
         title: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -241,8 +192,9 @@ class _WelcomeState extends State<WelcomeScreen> {
                       });
                     },
                     bodyContent: _buildNameStepContent(),
-                    // null disables the button until both names are filled.
-                    onNext: () {},
+                    onNext: () {
+                      // Go to home dashboard, TBC...
+                    },
                     footerText: 'You can change it later in Settings.',
                   ),
                 ),
@@ -259,7 +211,7 @@ class NavPanel extends StatelessWidget {
   final int totalSteps;
   final String stepLabel;
   final String buttonText;
-  final VoidCallback? onNext; // null = button disabled
+  final VoidCallback onNext;
   final VoidCallback? onBack;
   final Widget? bodyContent;
   final String? footerText;
@@ -292,9 +244,9 @@ class NavPanel extends StatelessWidget {
               width: 40,
               height: 40,
               decoration: BoxDecoration(
-                color: AppColors.surface,
+                color: Colors.white,
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: AppColors.border),
+                border: Border.all(color: const Color(0xFFE4E6EE)),
               ),
               child: const Icon(Icons.chevron_left, size: 22),
             ),
@@ -310,7 +262,9 @@ class NavPanel extends StatelessWidget {
                 width: isActive ? 22 : 18,
                 height: 6,
                 decoration: BoxDecoration(
-                  color: isActive ? AppColors.mint : AppColors.border,
+                  color: isActive
+                      ? const Color(0xFF4C5FD5)
+                      : const Color(0xFFE4E6EE),
                   borderRadius: BorderRadius.circular(999),
                 ),
               );
@@ -330,11 +284,7 @@ class NavPanel extends StatelessWidget {
         const SizedBox(height: 10),
         Text(
           description,
-          style: const TextStyle(
-            fontSize: 15,
-            color: AppColors.textSecondary,
-            height: 1.4,
-          ),
+          style: const TextStyle(fontSize: 15, color: Colors.grey, height: 1.4),
         ),
         if (bodyContent != null) ...[const SizedBox(height: 20), bodyContent!],
         const SizedBox(height: 24),
@@ -344,7 +294,7 @@ class NavPanel extends StatelessWidget {
           child: FilledButton(
             onPressed: onNext,
             style: FilledButton.styleFrom(
-              backgroundColor: AppColors.navy,
+              backgroundColor: const Color(0xFF14181F),
               shape: const StadiumBorder(),
             ),
             child: Row(
@@ -363,10 +313,7 @@ class NavPanel extends StatelessWidget {
             child: Text(
               footerText!,
               textAlign: TextAlign.center,
-              style: const TextStyle(
-                fontSize: 12,
-                color: AppColors.textSecondary,
-              ),
+              style: const TextStyle(fontSize: 12, color: Colors.grey),
             ),
           ),
         ],
