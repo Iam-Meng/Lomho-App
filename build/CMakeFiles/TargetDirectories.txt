@@ -1,0 +1,10 @@
+C:/Users/USER/OneDrive - Cambodia Academy of Digital Technology/Documents/Lomho/build/CMakeFiles/INSTALL.dir
+C:/Users/USER/OneDrive - Cambodia Academy of Digital Technology/Documents/Lomho/build/CMakeFiles/ALL_BUILD.dir
+C:/Users/USER/OneDrive - Cambodia Academy of Digital Technology/Documents/Lomho/build/CMakeFiles/ZERO_CHECK.dir
+C:/Users/USER/OneDrive - Cambodia Academy of Digital Technology/Documents/Lomho/build/flutter/CMakeFiles/flutter_wrapper_plugin.dir
+C:/Users/USER/OneDrive - Cambodia Academy of Digital Technology/Documents/Lomho/build/flutter/CMakeFiles/flutter_wrapper_app.dir
+C:/Users/USER/OneDrive - Cambodia Academy of Digital Technology/Documents/Lomho/build/flutter/CMakeFiles/flutter_assemble.dir
+C:/Users/USER/OneDrive - Cambodia Academy of Digital Technology/Documents/Lomho/build/flutter/CMakeFiles/INSTALL.dir
+C:/Users/USER/OneDrive - Cambodia Academy of Digital Technology/Documents/Lomho/build/runner/CMakeFiles/lomho_app.dir
+C:/Users/USER/OneDrive - Cambodia Academy of Digital Technology/Documents/Lomho/build/runner/CMakeFiles/INSTALL.dir
+C:/Users/USER/OneDrive - Cambodia Academy of Digital Technology/Documents/Lomho/build/runner/CMakeFiles/ALL_BUILD.dir
