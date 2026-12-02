@@ -50,7 +50,7 @@ You choose a limit for one category. The less you spend, the better the medal.
 
 ## Use case diagram
 
-![Lomho use case diagram](./lomho_app/Lomho_UseCaseDiagram.png)
+![Lomho use case diagram](./lomho_app/assets/Lomho%20Use%20Case.drawio.jpg)
 
 ## Project structure
 
