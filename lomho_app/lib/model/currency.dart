@@ -8,5 +8,5 @@ enum Currency {
   const Currency(this.symbol, this.label);
 }
 
-// Default Exchange Rate: 1$ = 4100៛
+/// Default Exchange Rate: 1$ = 4100៛
 const int defaultRate = 4100;
