@@ -1,12 +1,18 @@
+import 'dart:math';
+
 enum Currency {
-  usd('\$', 'Dollar'),
-  riel('៛', 'Riel');
+  usd('\$', 2),
+  khr('៛', 0);
 
   final String symbol;
-  final String label;
+  final int decimals;
 
-  const Currency(this.symbol, this.label);
+  const Currency(this.symbol, this.decimals);
+
+  int toMinor(double value) => (value * pow(10, decimals)).round();
+
+  String format(int amount) {
+    final value = amount / pow(10, decimals);
+    return '$symbol${value.toStringAsFixed(decimals)}';
+  }
 }
-
-/// Default Exchange Rate: 1$ = 4100៛
-const int defaultRate = 4100;

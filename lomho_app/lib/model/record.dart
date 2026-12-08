@@ -1,28 +1,24 @@
-import 'account.dart';
 import 'category.dart';
 import 'currency.dart';
 
-enum RecordType { income, expense, transfer }
-
-class Record {
+class MoneyRecord {
   final String id;
-  final Category titleCategory;
-  final String description;
-  final DateTime date;
-  // USD amounts use cents and KHR amounts use whole riel.
-  final int amountInMinorUnits;
+  final Category category;
   final Currency currency;
-  final Account account;
-  final RecordType type;
+  final int amount;
+  final DateTime date;
+  final String note;
 
-  const Record({
+  const MoneyRecord({
     required this.id,
-    required this.titleCategory,
-    required this.description,
-    required this.date,
-    required this.amountInMinorUnits,
+    required this.category,
     required this.currency,
-    required this.account,
-    required this.type,
+    required this.amount,
+    required this.date,
+    this.note = '',
   });
+
+  RecordType get type => category.type;
+
+  int get signedAmount => type == RecordType.income ? amount : -amount;
 }

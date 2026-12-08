@@ -1,31 +1,37 @@
 import 'currency.dart';
-
-enum AccountType { cash, bank, saving }
+import 'record.dart';
 
 class Account {
   final String id;
-  final String name;
-  final AccountType type;
+  String name;
+  final Map<Currency, int> openingBalance;
+  final List<MoneyRecord> _records = [];
 
-  // USD is stored in cents and KHR in whole riel to avoid floating-point rounding.
-  final int usdBalanceCents;
-  final int rielBalance;
-
-  const Account({
+  Account({
     required this.id,
     required this.name,
-    required this.type,
-    this.usdBalanceCents = 0,
-    this.rielBalance = 0,
-  });
+    Map<Currency, int> openingBalance = const {},
+  }) : openingBalance = Map.unmodifiable(openingBalance);
 
-  // Keep the stored balances separate; converting currencies requires an explicit rate.
-  int balanceFor(Currency currency) {
-    switch (currency) {
-      case Currency.usd:
-        return usdBalanceCents;
-      case Currency.riel:
-        return rielBalance;
+  List<MoneyRecord> get records => List.unmodifiable(_records);
+
+  bool get hasRecords => _records.isNotEmpty;
+
+  int balanceOf(Currency currency) {
+    var balance = openingBalance[currency] ?? 0;
+    for (final record in _records) {
+      if (record.currency == currency) balance += record.signedAmount;
     }
+    return balance;
   }
+
+  void addRecord(MoneyRecord record) => _records.add(record);
+
+  MoneyRecord findRecord(String recordId) => _records.firstWhere(
+        (record) => record.id == recordId,
+        orElse: () => throw ArgumentError('Record not found: $recordId'),
+      );
+
+  void removeRecord(String recordId) =>
+      _records.removeWhere((record) => record.id == recordId);
 }
