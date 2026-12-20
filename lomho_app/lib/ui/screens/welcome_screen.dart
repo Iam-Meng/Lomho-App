@@ -1,11 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
-
-void main() {
-  runApp(
-    const MaterialApp(debugShowCheckedModeBanner: false, home: WelcomeScreen()),
-  );
-}
+import '../../service/setting_service.dart';
 
 class WelcomeScreen extends StatefulWidget {
   const WelcomeScreen({super.key});
@@ -56,6 +52,7 @@ class _WelcomeState extends State<WelcomeScreen> {
         TextField(
           controller: _firstNameController,
           textInputAction: TextInputAction.next,
+          maxLength: 20,
           onChanged: (_) => setState(() {}),
           decoration: InputDecoration(
             hintText: 'Enter your first name',
@@ -88,6 +85,7 @@ class _WelcomeState extends State<WelcomeScreen> {
         TextField(
           controller: _lastNameController,
           textInputAction: TextInputAction.done,
+          maxLength: 20,
           onChanged: (_) => setState(() {}),
           decoration: InputDecoration(
             hintText: 'Enter your last name',
@@ -149,21 +147,27 @@ class _WelcomeState extends State<WelcomeScreen> {
                 ),
               ),
               const SizedBox(width: 12),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    'Welcome to Lomho',
-                    style: TextStyle(fontSize: 12, color: Colors.grey),
-                  ),
-                  Text(
-                    _buildGreeting(),
-                    style: const TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Welcome to Lomho',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 12, color: Colors.grey),
                     ),
-                  ),
-                ],
+                    Text(
+                      _buildGreeting(),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ],
           ),
@@ -241,16 +245,17 @@ class _WelcomeState extends State<WelcomeScreen> {
                       });
                     },
                     bodyContent: _buildNameStepContent(),
-                    onNext: () {
+                    onNext: () async {
                       setState(() {
                         _firstNameSubmitted = true;
                         _lastNameSubmitted = true;
                       });
-                      if (_firstNameController.text.trim().isEmpty ||
-                          _lastNameController.text.trim().isEmpty) {
-                        return;
-                      }
-                      // Go to home dashboard, TBC...
+                      final first = _firstNameController.text.trim();
+                      final last = _lastNameController.text.trim();
+                      if (first.isEmpty || last.isEmpty) return;
+                      await SettingsService().saveName(first, last);
+                      if (!mounted) return;
+                      context.go('/home');
                     },
                     footerText: 'You can change it later in Settings.',
                   ),
