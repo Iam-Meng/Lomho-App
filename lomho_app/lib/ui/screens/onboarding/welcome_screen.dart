@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 void main() {
   runApp(
@@ -15,24 +16,32 @@ class WelcomeScreen extends StatefulWidget {
 
 class _WelcomeState extends State<WelcomeScreen> {
   int _currentStep = 1;
-  final TextEditingController _nameController = TextEditingController();
+  final TextEditingController _firstNameController = TextEditingController();
+  final TextEditingController _lastNameController = TextEditingController();
+  bool _firstNameSubmitted = false;
+  bool _lastNameSubmitted = false;
 
   @override
   void dispose() {
-    _nameController.dispose();
+    _firstNameController.dispose();
+    _lastNameController.dispose();
     super.dispose();
   }
 
   String _buildInitials() {
-    final name = _nameController.text.trim();
-    final nameInitial = name.isNotEmpty ? name[0].toUpperCase() : '';
-    return nameInitial;
+    final firstName = _firstNameController.text.trim();
+    final lastName = _lastNameController.text.trim();
+    final firstInitial = firstName.isNotEmpty ? firstName[0].toUpperCase() : '';
+    final lastInitial = lastName.isNotEmpty ? lastName[0].toUpperCase() : '';
+    return '$firstInitial$lastInitial';
   }
 
   String _buildGreeting() {
-    final name = _nameController.text.trim();
-    if (name.isEmpty) return 'Hi there';
-    return 'Hi, $name';
+    final firstName = _firstNameController.text.trim();
+    final lastName = _lastNameController.text.trim();
+    final fullName = '$firstName $lastName'.trim();
+    if (fullName.isEmpty) return 'Hi there';
+    return 'Hi, $fullName';
   }
 
   Widget _buildNameStepContent() {
@@ -40,16 +49,52 @@ class _WelcomeState extends State<WelcomeScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const Text(
-          'Your Name',
+          'First Name *',
           style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
         ),
         const SizedBox(height: 6),
         TextField(
-          controller: _nameController,
+          controller: _firstNameController,
           textInputAction: TextInputAction.next,
           onChanged: (_) => setState(() {}),
           decoration: InputDecoration(
-            hintText: 'Enter your name here',
+            hintText: 'Enter your first name',
+            errorText:
+                _firstNameSubmitted && _firstNameController.text.trim().isEmpty
+                ? 'First name is required'
+                : null,
+            filled: true,
+            fillColor: Colors.white,
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 16,
+              vertical: 14,
+            ),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(16),
+              borderSide: const BorderSide(color: Color(0xFFE4E6EE)),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(16),
+              borderSide: const BorderSide(color: Color(0xFFE4E6EE)),
+            ),
+          ),
+        ),
+        const SizedBox(height: 16),
+        const Text(
+          'Last Name *',
+          style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+        ),
+        const SizedBox(height: 6),
+        TextField(
+          controller: _lastNameController,
+          textInputAction: TextInputAction.done,
+          onChanged: (_) => setState(() {}),
+          decoration: InputDecoration(
+            hintText: 'Enter your last name',
+            errorText:
+                _lastNameSubmitted && _lastNameController.text.trim().isEmpty
+                ? 'Last name is required'
+                : null,
             filled: true,
             fillColor: Colors.white,
             contentPadding: const EdgeInsets.symmetric(
@@ -144,9 +189,13 @@ class _WelcomeState extends State<WelcomeScreen> {
               ),
             ),
             const SizedBox(width: 8),
-            const Text(
+            Text(
               "LOMHO",
-              style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+              style: GoogleFonts.poppins(
+                fontSize: 28,
+                fontWeight: FontWeight.bold,
+                color: Color(0xFF14181F),
+              ),
             ),
           ],
         ),
@@ -193,6 +242,14 @@ class _WelcomeState extends State<WelcomeScreen> {
                     },
                     bodyContent: _buildNameStepContent(),
                     onNext: () {
+                      setState(() {
+                        _firstNameSubmitted = true;
+                        _lastNameSubmitted = true;
+                      });
+                      if (_firstNameController.text.trim().isEmpty ||
+                          _lastNameController.text.trim().isEmpty) {
+                        return;
+                      }
                       // Go to home dashboard, TBC...
                     },
                     footerText: 'You can change it later in Settings.',
