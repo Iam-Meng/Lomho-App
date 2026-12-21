@@ -1,0 +1,400 @@
+import 'package:flutter/material.dart';
+
+import '../../../theme/app_colors.dart';
+
+enum _RecordKind { expense, income, transfer }
+
+class AddRecord extends StatefulWidget {
+  const AddRecord({super.key});
+
+  @override
+  State<AddRecord> createState() => _AddRecordState();
+}
+
+class _AddRecordState extends State<AddRecord> {
+  _RecordKind _kind = _RecordKind.expense;
+  String _amount = '';
+  String _currency = 'USD';
+
+  void _pressKey(String key) {
+    setState(() {
+      if (key == 'delete') {
+        if (_amount.isNotEmpty) {
+          _amount = _amount.substring(0, _amount.length - 1);
+        }
+        return;
+      }
+
+      if (key == '.') {
+        if (_currency == 'USD' && !_amount.contains('.')) {
+          _amount = _amount.isEmpty ? '0.' : '$_amount.';
+        }
+        return;
+      }
+
+      final next = key == '00' ? '00' : key;
+      if (_amount.contains('.')) {
+        final decimalLength = _amount.length - _amount.indexOf('.') - 1;
+        if (_currency == 'KHR' || decimalLength >= 2) return;
+      }
+      _amount = _amount == '0' && next != '00' ? next : '$_amount$next';
+      if (_amount.startsWith('00') && !_amount.startsWith('00.')) {
+        _amount = _amount.substring(1);
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      body: SafeArea(
+        child: Column(
+          children: [
+            _buildHeader(context),
+            _buildTypeSelector(),
+            Expanded(
+              flex: 5,
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(20, 18, 20, 12),
+                child: Column(
+                  children: [
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          flex: 5,
+                          child: _buildSelectField('Account', 'Select'),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(flex: 4, child: _buildCurrencyField()),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          flex: 5,
+                          child: _buildSelectField('Category', 'Select'),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 18),
+                    TextField(
+                      minLines: 3,
+                      maxLines: 3,
+                      decoration: InputDecoration(
+                        hintText: 'Add note',
+                        hintStyle: const TextStyle(
+                          color: AppColors.textSecondary,
+                        ),
+                        filled: true,
+                        fillColor: AppColors.surface,
+                        contentPadding: const EdgeInsets.all(14),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: const BorderSide(color: AppColors.border),
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: const BorderSide(color: AppColors.border),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(
+                        vertical: 13,
+                        horizontal: 16,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColors.surface,
+                        border: Border.all(color: AppColors.border),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Text(
+                        _amount.isEmpty
+                            ? 'Enter Amount'
+                            : '$_currency $_amount',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: _amount.isEmpty
+                              ? AppColors.textSecondary
+                              : AppColors.textPrimary,
+                          fontSize: _amount.isEmpty ? 17 : 22,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            Expanded(flex: 4, child: _buildKeypad()),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildHeader(BuildContext context) {
+    return Container(
+      height: 58,
+      decoration: const BoxDecoration(
+        color: AppColors.surface,
+        border: Border(bottom: BorderSide(color: AppColors.border)),
+      ),
+      child: Row(
+        children: [
+          IconButton(
+            tooltip: 'Close',
+            onPressed: () => Navigator.of(context).maybePop(),
+            icon: const Icon(Icons.close),
+          ),
+          const Expanded(
+            child: Text(
+              'Add Record',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: AppColors.textPrimary,
+                fontSize: 18,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+          const SizedBox(
+            width: 48,
+            child: Icon(Icons.check, color: AppColors.navy),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildTypeSelector() {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+      child: Row(
+        children: [
+          for (final kind in _RecordKind.values)
+            Expanded(
+              child: _TypeButton(
+                label: switch (kind) {
+                  _RecordKind.expense => 'Expense',
+                  _RecordKind.income => 'Income',
+                  _RecordKind.transfer => 'Transfer',
+                },
+                selected: _kind == kind,
+                onPressed: () => setState(() => _kind = kind),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSelectField(String label, String hint) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(left: 2, bottom: 6),
+          child: Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              color: AppColors.textSecondary,
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
+        Container(
+          height: 44,
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            border: Border.all(color: AppColors.border),
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  hint,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: AppColors.textPrimary,
+                    fontSize: 13,
+                  ),
+                ),
+              ),
+              const Icon(
+                Icons.keyboard_arrow_down,
+                color: AppColors.textSecondary,
+                size: 18,
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildCurrencyField() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Padding(
+          padding: EdgeInsets.only(left: 2, bottom: 6),
+          child: Text(
+            'Currency',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              color: AppColors.textSecondary,
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
+        Container(
+          height: 44,
+          padding: const EdgeInsets.symmetric(horizontal: 8),
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            border: Border.all(color: AppColors.border),
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: DropdownButtonHideUnderline(
+            child: DropdownButton<String>(
+              value: _currency,
+              isExpanded: true,
+              icon: const Icon(
+                Icons.keyboard_arrow_down,
+                color: AppColors.textSecondary,
+                size: 18,
+              ),
+              style: const TextStyle(
+                color: AppColors.textPrimary,
+                fontSize: 13,
+              ),
+              items: const [
+                DropdownMenuItem(value: 'USD', child: Text('USD')),
+                DropdownMenuItem(value: 'KHR', child: Text('KHR')),
+              ],
+              onChanged: (value) => setState(() => _currency = value!),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildKeypad() {
+    const keys = [
+      ['7', '8', '9'],
+      ['4', '5', '6'],
+      ['1', '2', '3'],
+      ['00', '0', 'delete'],
+    ];
+
+    return Container(
+      decoration: const BoxDecoration(
+        color: AppColors.surface,
+        border: Border(top: BorderSide(color: AppColors.border)),
+      ),
+      child: Column(
+        children: [
+          for (final row in keys)
+            Expanded(
+              child: Row(
+                children: [
+                  for (final key in row)
+                    Expanded(
+                      child: _KeypadButton(
+                        label: key == 'delete' ? null : key,
+                        onPressed: () => _pressKey(key),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _TypeButton extends StatelessWidget {
+  const _TypeButton({
+    required this.label,
+    required this.selected,
+    required this.onPressed,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 3),
+      child: OutlinedButton(
+        onPressed: onPressed,
+        style: OutlinedButton.styleFrom(
+          foregroundColor: selected ? Colors.white : AppColors.textPrimary,
+          backgroundColor: selected ? AppColors.navy : AppColors.surface,
+          side: BorderSide(color: selected ? AppColors.navy : AppColors.border),
+          padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 4),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
+          ),
+        ),
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            label,
+            style: const TextStyle(fontWeight: FontWeight.w600),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _KeypadButton extends StatelessWidget {
+  const _KeypadButton({required this.label, required this.onPressed});
+
+  final String? label;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: AppColors.surface,
+      child: InkWell(
+        onTap: onPressed,
+        child: Container(
+          alignment: Alignment.center,
+          decoration: const BoxDecoration(
+            border: Border(
+              right: BorderSide(color: AppColors.border),
+              bottom: BorderSide(color: AppColors.border),
+            ),
+          ),
+          child: label == null
+              ? const Icon(Icons.backspace_outlined, size: 22)
+              : Text(
+                  label!,
+                  style: const TextStyle(
+                    color: AppColors.textPrimary,
+                    fontSize: 22,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+        ),
+      ),
+    );
+  }
+}
