@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../model/currency.dart';
 import '../../../../service/setting_service.dart';
 import '../../../theme/app_colors.dart';
+import 'transfer_form.dart';
 
 enum _RecordKind { expense, income, transfer }
 
@@ -25,11 +26,20 @@ class _AddRecordState extends State<AddRecord> {
   // The date and time of the record. Both start at "right now".
   DateTime _date = DateTime.now();
   TimeOfDay _time = TimeOfDay.now();
+  final TextEditingController _noteController = TextEditingController();
+  // Lets this screen call save() and showAmount() of the Transfer tab
+  final GlobalKey<TransferFormState> _transferKey = GlobalKey();
 
   @override
   void initState() {
     super.initState();
     _loadCurrency();
+  }
+
+  @override
+  void dispose() {
+    _noteController.dispose();
+    super.dispose();
   }
 
   // Starts with the default currency chosen in Settings.
@@ -180,10 +190,28 @@ class _AddRecordState extends State<AddRecord> {
       _amount = nextAmount;
     });
 
+    _transferKey.currentState?.showAmount();
+
     if (errorMessage != null) {
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(errorMessage!)));
     }
+  }
+
+  void _changeCurrency(String currency) {
+    setState(() {
+      _currency = currency;
+      _storedValue = null;
+      _pendingOperator = null;
+      _replaceAmountOnNextDigit = false;
+      // KHR has no decimals: drop them when switching from USD
+      if (_currency == 'KHR') _amount = _amount.split('.').first;
+    });
+  }
+
+  // The check button. Only Transfer can be saved for now.
+  void _save() {
+    if (_kind == _RecordKind.transfer) _transferKey.currentState!.save();
   }
 
   double? _calculate(double left, String operator, double right) {
@@ -232,16 +260,8 @@ class _AddRecordState extends State<AddRecord> {
 
   @override
   Widget build(BuildContext context) {
-    // Same look as the Account / Currency / Category boxes
-    final ButtonStyle pickerStyle = OutlinedButton.styleFrom(
-      minimumSize: const Size.fromHeight(44),
-      backgroundColor: AppColors.surface,
-      foregroundColor: AppColors.textPrimary, // text color
-      iconColor: AppColors.textSecondary, // icon color, same grey as the arrows
-      side: const BorderSide(color: AppColors.border),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-      textStyle: const TextStyle(fontSize: 13),
-    );
+    // The phone keyboard is open while the user types a note
+    final bool isTypingNote = MediaQuery.viewInsetsOf(context).bottom > 0;
 
     return Scaffold(
       body: SafeArea(
@@ -249,128 +269,91 @@ class _AddRecordState extends State<AddRecord> {
           children: [
             _buildHeader(context),
             _buildTypeSelector(),
-            Expanded(
-              flex: 5,
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(20, 18, 20, 12),
-                child: Column(
-                  children: [
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(
-                          flex: 5,
-                          child: _buildSelectField('Account', 'Select'),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(flex: 4, child: _buildCurrencyField()),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          flex: 5,
-                          child: _buildSelectField('Category', 'Select'),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    // Date and time buttons
-                    Row(
-                      children: [
-                        Expanded(
-                          child: OutlinedButton.icon(
-                            onPressed: _pickDate,
-                            style: pickerStyle,
-                            icon: const Icon(
-                              Icons.calendar_today,
-                              size: 18,
-                              color: Colors.black,
-                            ),
-                            label: Text(
-                              '${_date.day}/${_date.month}/${_date.year}',
-                              style: TextStyle(color: Colors.black),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: OutlinedButton.icon(
-                            onPressed: _pickTime,
-                            style: pickerStyle,
-                            icon: const Icon(
-                              Icons.access_time,
-                              size: 18,
-                              color: Colors.black,
-                            ),
-                            label: Text(_time.format(context)),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    TextField(
-                      minLines: 3,
-                      maxLines: 3,
-                      decoration: InputDecoration(
-                        hintText: 'Add note',
-                        hintStyle: const TextStyle(
-                          color: AppColors.textSecondary,
-                        ),
-                        filled: true,
-                        fillColor: AppColors.surface,
-                        contentPadding: const EdgeInsets.all(14),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          borderSide: const BorderSide(color: AppColors.border),
-                        ),
-                        enabledBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          borderSide: const BorderSide(color: AppColors.border),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.symmetric(
-                        vertical: 13,
-                        horizontal: 8,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppColors.surface,
-                        border: Border.all(color: AppColors.border),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Row(
+            if (_kind == _RecordKind.transfer) ...[
+              Expanded(
+                child: TransferForm(
+                  key: _transferKey,
+                  amount: _buildAmountText(),
+                  isCalculating: _pendingOperator != null,
+                  onDeleteDigit: () => _pressKey('delete'),
+                  currency: _currency == 'KHR' ? Currency.khr : Currency.usd,
+                  onCurrencyChanged: (currency) =>
+                      _changeCurrency(currency == Currency.khr ? 'KHR' : 'USD'),
+                  dateAndNote: _buildDateAndNote(),
+                ),
+              ),
+              // No space for the calculator and the keyboard together
+              if (!isTypingNote) SizedBox(height: 216, child: _buildKeypad()),
+            ] else ...[
+              Expanded(
+                flex: 5,
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(20, 18, 20, 12),
+                  child: Column(
+                    children: [
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Expanded(
-                            child: Text(
-                              _amount.isEmpty
-                                  ? 'Enter Amount'
-                                  : '$_currency ${_buildAmountText()}',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                color: _amount.isEmpty
-                                    ? AppColors.textSecondary
-                                    : AppColors.textPrimary,
-                                fontSize: _amount.isEmpty ? 17 : 22,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
+                            flex: 5,
+                            child: _buildSelectField('Account', 'Select'),
                           ),
-                          IconButton(
-                            tooltip: 'Delete last digit',
-                            onPressed: () => _pressKey('delete'),
-                            icon: const Icon(Icons.backspace_outlined),
-                            color: AppColors.textSecondary,
-                            visualDensity: VisualDensity.compact,
+                          const SizedBox(width: 10),
+                          Expanded(flex: 4, child: _buildCurrencyField()),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            flex: 5,
+                            child: _buildSelectField('Category', 'Select'),
                           ),
                         ],
                       ),
-                    ),
-                  ],
+                      const SizedBox(height: 12),
+                      _buildDateAndNote(),
+                      const SizedBox(height: 12),
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.symmetric(
+                          vertical: 13,
+                          horizontal: 8,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.surface,
+                          border: Border.all(color: AppColors.border),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                _amount.isEmpty
+                                    ? 'Enter Amount'
+                                    : '$_currency ${_buildAmountText()}',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  color: _amount.isEmpty
+                                      ? AppColors.textSecondary
+                                      : AppColors.textPrimary,
+                                  fontSize: _amount.isEmpty ? 17 : 22,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                            IconButton(
+                              tooltip: 'Delete last digit',
+                              onPressed: () => _pressKey('delete'),
+                              icon: const Icon(Icons.backspace_outlined),
+                              color: AppColors.textSecondary,
+                              visualDensity: VisualDensity.compact,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
-            ),
-            Expanded(flex: 4, child: _buildKeypad()),
+              Expanded(flex: 4, child: _buildKeypad()),
+            ],
           ],
         ),
       ),
@@ -402,9 +385,11 @@ class _AddRecordState extends State<AddRecord> {
               ),
             ),
           ),
-          const SizedBox(
-            width: 48,
-            child: Icon(Icons.check, color: AppColors.navy),
+          IconButton(
+            tooltip: 'Save',
+            onPressed: _save,
+            icon: const Icon(Icons.check),
+            color: AppColors.navy,
           ),
         ],
       ),
@@ -430,6 +415,78 @@ class _AddRecordState extends State<AddRecord> {
             ),
         ],
       ),
+    );
+  }
+
+  // The date, the time and the note. All three tabs use them.
+  Widget _buildDateAndNote() {
+    // Same look as the Account / Currency / Category boxes
+    final ButtonStyle pickerStyle = OutlinedButton.styleFrom(
+      minimumSize: const Size.fromHeight(44),
+      backgroundColor: AppColors.surface,
+      foregroundColor: AppColors.textPrimary, // text color
+      iconColor: AppColors.textSecondary, // icon color, same grey as the arrows
+      side: const BorderSide(color: AppColors.border),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+      textStyle: const TextStyle(fontSize: 13),
+    );
+
+    return Column(
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: OutlinedButton.icon(
+                onPressed: _pickDate,
+                style: pickerStyle,
+                icon: const Icon(
+                  Icons.calendar_today,
+                  size: 18,
+                  color: Colors.black,
+                ),
+                label: Text(
+                  '${_date.day}/${_date.month}/${_date.year}',
+                  style: TextStyle(color: Colors.black),
+                ),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: OutlinedButton.icon(
+                onPressed: _pickTime,
+                style: pickerStyle,
+                icon: const Icon(
+                  Icons.access_time,
+                  size: 18,
+                  color: Colors.black,
+                ),
+                label: Text(_time.format(context)),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        TextField(
+          controller: _noteController,
+          minLines: 3,
+          maxLines: 3,
+          decoration: InputDecoration(
+            hintText: 'Add note',
+            hintStyle: const TextStyle(color: AppColors.textSecondary),
+            filled: true,
+            fillColor: AppColors.surface,
+            contentPadding: const EdgeInsets.all(14),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: const BorderSide(color: AppColors.border),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: const BorderSide(color: AppColors.border),
+            ),
+          ),
+        ),
+      ],
     );
   }
 
@@ -527,15 +584,7 @@ class _AddRecordState extends State<AddRecord> {
                 DropdownMenuItem(value: 'KHR', child: Text('KHR')),
               ],
               onChanged: (value) {
-                if (value == null) return;
-                setState(() {
-                  _currency = value;
-                  _storedValue = null;
-                  _pendingOperator = null;
-                  _replaceAmountOnNextDigit = false;
-                  // KHR has no decimals: drop them when switching from USD
-                  if (_currency == 'KHR') _amount = _amount.split('.').first;
-                });
+                if (value != null) _changeCurrency(value);
               },
             ),
           ),

@@ -5,7 +5,7 @@ import 'package:lomho_app/model/account.dart';
 import 'package:lomho_app/model/currency.dart';
 import 'package:lomho_app/router.dart';
 import 'package:lomho_app/service/app_services.dart';
-import 'package:lomho_app/ui/screens/Accounts/transfer_screen.dart';
+import 'package:lomho_app/ui/screens/Records/widget/transfer_form.dart';
 import 'package:lomho_app/ui/widgets/dropdown_box.dart';
 import 'package:lomho_app/ui/widgets/money_field.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -32,12 +32,32 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  // No button opens Transfer now, so the test opens the screen itself.
+  // Opens Add Record from Home, then the Transfer tab.
   Future<void> openTransfer(WidgetTester tester) async {
-    final screen = tester.element(find.text('Manage Bank Account'));
-    Navigator.of(screen).push(
-      MaterialPageRoute<void>(builder: (context) => const TransferScreen()),
-    );
+    router.go('/home');
+    await tester.pumpWidget(const LomhoApp());
+    await tester.pumpAndSettle();
+    await tapText(tester, 'Add Record');
+    await tapText(tester, 'Transfer');
+  }
+
+  // Enters an amount with the calculator, for example '7.50' or '5+3='.
+  Future<void> pressKeys(WidgetTester tester, String keys) async {
+    for (final key in keys.split('')) {
+      await tester.tap(find.widgetWithText(InkWell, key).last);
+      await tester.pumpAndSettle();
+    }
+  }
+
+  Future<void> deleteAmount(WidgetTester tester) async {
+    for (int i = 0; i < 12; i++) {
+      await tester.tap(find.byTooltip('Delete last digit'));
+    }
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> tapSave(WidgetTester tester) async {
+    await tester.tap(find.byIcon(Icons.check));
     await tester.pumpAndSettle();
   }
 
@@ -125,7 +145,7 @@ void main() {
     await tester.pumpAndSettle();
 
     await openTransfer(tester);
-    await tapText(tester, 'Save');
+    await tapSave(tester);
     expect(find.text('Choose an account'), findsOneWidget);
     expect(find.text('Amount is required'), findsOneWidget);
 
@@ -137,32 +157,61 @@ void main() {
     await tapText(tester, 'ABA');
     expect(find.text('Choose a different account or currency'), findsNothing);
 
-    final amountBox = find.byType(TextFormField);
-    await tester.enterText(amountBox, '.');
-    await tester.pumpAndSettle();
-    expect(find.text('Enter a number'), findsOneWidget);
-    await tester.enterText(amountBox, '0');
-    await tester.pumpAndSettle();
+    await pressKeys(tester, '0');
     expect(find.text('Amount must be more than 0'), findsOneWidget);
-    await tester.enterText(amountBox, '10.01');
-    await tapText(tester, 'Save'); // Save does nothing
-    expect(
-      find.widgetWithText(TextFormField, 'Not enough balance'),
-      findsOneWidget,
-    );
+    await pressKeys(tester, '3-8='); // -5
+    expect(find.text('Amount must be more than 0'), findsOneWidget);
+    await pressKeys(tester, '10.01');
+    await tapSave(tester); // does nothing
+    expect(find.text('Not enough balance'), findsOneWidget);
     expect(accountService.getAll().first.balanceOf(Currency.usd), 1000);
 
     // Leaves 2.50, less than the amount: no error while the screen closes
-    await tester.enterText(amountBox, '7.50');
-    await tester.pump(); // the screen updates before the user taps Save
-    await tester.tap(find.text('Save'));
+    await deleteAmount(tester);
+    await pressKeys(tester, '5+2.50');
+    await tapSave(tester); // the calculation is not finished
+    expect(find.text('Press = first'), findsOneWidget);
+    await pressKeys(tester, '=');
+    expect(find.text('7.5'), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.check));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
     expect(find.text('Not enough balance'), findsNothing);
     await tester.pumpAndSettle();
-    expect(find.byType(TransferScreen), findsNothing);
+    expect(find.byType(TransferForm), findsNothing);
     expectBalance('ABA', usd: 750, khr: 0);
     expectBalance('Cash', usd: 250, khr: 0);
+  });
+
+  testWidgets('A10 the Transfer tab: no account, date and note', (
+    tester,
+  ) async {
+    await openTransfer(tester);
+    expect(find.text('Create an account first, in Settings'), findsOneWidget);
+    await tapSave(tester); // does nothing
+    expect(find.byType(TransferForm), findsOneWidget);
+
+    // The other tabs still have the calculator
+    await tapText(tester, 'Expense');
+    expect(find.text('Enter Amount'), findsOneWidget);
+    expect(find.text('7'), findsOneWidget);
+
+    // The note stays when the user changes the tab
+    accountService.createAccount('Cash');
+    final noteBox = find.widgetWithText(TextField, 'Add note');
+    await tester.ensureVisible(noteBox);
+    await tester.enterText(noteBox, 'Lunch');
+    await tapText(tester, 'Transfer');
+    expect(find.text('Lunch'), findsOneWidget);
+    expect(find.byIcon(Icons.calendar_today), findsOneWidget);
+    expect(find.byIcon(Icons.access_time), findsOneWidget);
+
+    // The same calculator, and close does not save
+    await pressKeys(tester, '7');
+    expect(find.text('Discard'), findsNothing);
+    await tester.tap(find.byIcon(Icons.close));
+    await tester.pumpAndSettle();
+    expect(find.byType(TransferForm), findsNothing);
   });
 
   testWidgets('A4 create starts with the default currency', (tester) async {
@@ -204,8 +253,6 @@ void main() {
     await openAccounts(tester);
     expect(find.text('\$2000.00  |  ៛1,000,000'), findsOneWidget);
     await openTransfer(tester);
-    final amountBox = find.byType(TextFormField);
-    String amount() => tester.widget<TextFormField>(amountBox).controller!.text;
 
     // The first $ and ៛ buttons are for Amount, the last are for Receive
     Future<void> tapFirst(String symbol) async {
@@ -214,32 +261,38 @@ void main() {
     }
 
     // Changing the currency writes the amount again
-    await tester.enterText(amountBox, '1500.50');
+    await pressKeys(tester, '1500.50');
     await tapFirst('៛');
-    expect(amount(), '1,500');
+    expect(find.text('1,500'), findsOneWidget);
     await tapFirst('\$');
-    expect(amount(), '1500');
+    expect(find.text('1500'), findsOneWidget);
     await tapFirst('៛');
 
     // The button is in the middle of the box, with and without an error
-    final box = find.descendant(
-      of: amountBox,
-      matching: find.byType(EditableText),
-    );
+    await deleteAmount(tester);
+    await pressKeys(tester, '5');
+    final box = find.text('5').first;
     final button = find.widgetWithText(OutlinedButton, '\$').first;
     double distance() =>
         (tester.getCenter(box).dy - tester.getCenter(button).dy).abs();
     expect(distance(), lessThan(2));
-    await tester.enterText(amountBox, '2000000');
-    await tapText(tester, 'Save');
+    expect(find.text('Not enough balance'), findsNothing);
+    await tapFirst('\$'); // 5 dollars, then more than the balance
+    await pressKeys(tester, '0000');
     expect(find.text('Not enough balance'), findsOneWidget);
-    expect(distance(), lessThan(2));
+    final button2 = tester.getCenter(button).dy;
+    expect(
+      (tester.getCenter(find.text('50000')).dy - button2).abs(),
+      lessThan(2),
+    );
 
-    await tester.enterText(amountBox, '250000');
-    expect(amount(), '250,000');
+    await tapFirst('៛');
+    await deleteAmount(tester);
+    await pressKeys(tester, '250000');
+    expect(find.text('250,000'), findsOneWidget);
     await tapText(tester, 'Select');
     await tapText(tester, 'ABA');
-    await tapText(tester, 'Save');
+    await tapSave(tester);
     expectBalance('Cash', usd: 200000, khr: 750000);
     expectBalance('ABA', usd: 0, khr: 250000);
   });
@@ -255,14 +308,15 @@ void main() {
     await tester.tap(find.byType(DropdownBox<Account>).last);
     await tester.pumpAndSettle();
     await tapText(tester, 'ABA');
-    await tester.enterText(find.byType(TextFormField), '10');
-    await tapText(tester, 'Save');
+    await pressKeys(tester, '10');
+    await tapSave(tester);
     expect(find.text('Choose a different account or currency'), findsOneWidget);
 
+    await tester.ensureVisible(find.text('៛').last);
     await tapText(tester, '៛'); // the last ៛ button is for Receive
     expect(find.text('Choose a different account or currency'), findsNothing);
     expect(find.text('៛41,000'), findsOneWidget);
-    await tapText(tester, 'Save');
+    await tapSave(tester);
     expectBalance('ABA', usd: 4000, khr: 41000);
   });
 
@@ -276,14 +330,11 @@ void main() {
     await openAccounts(tester);
     await openTransfer(tester);
     final error = find.text('Not enough balance');
-    final amountBox = find.byType(TextFormField);
 
     // Save is never tapped in this test
-    await tester.enterText(amountBox, '10');
-    await tester.pumpAndSettle();
+    await pressKeys(tester, '10');
     expect(error, findsNothing); // exactly the balance is allowed
-    await tester.enterText(amountBox, '11');
-    await tester.pumpAndSettle();
+    await pressKeys(tester, '+1=');
     expect(error, findsOneWidget);
 
     // 11 riel is less than 50,000 riel
@@ -296,9 +347,24 @@ void main() {
     await tester.pumpAndSettle();
     await tapText(tester, 'Cash');
     expect(error, findsOneWidget);
-    await tester.enterText(amountBox, '');
-    await tester.pumpAndSettle();
+    await deleteAmount(tester);
     expect(error, findsNothing);
+  });
+
+  testWidgets('A11 the calculator hides while the user types a note', (
+    tester,
+  ) async {
+    accountService.createAccount('ABA');
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 760);
+    addTearDown(tester.view.reset);
+    await openTransfer(tester);
+    expect(find.text('+'), findsOneWidget);
+
+    // 260 is the space of the phone keyboard
+    tester.view.viewInsets = const FakeViewPadding(bottom: 260);
+    await tester.pumpAndSettle();
+    expect(find.text('+'), findsNothing);
   });
 
   test('A7 the cursor stays in place when a comma is added or deleted', () {

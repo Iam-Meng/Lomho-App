@@ -11,13 +11,11 @@ class MoneyField extends StatelessWidget {
     required this.controller,
     required this.currency,
     required this.validator,
-    this.instantError,
   });
 
   final TextEditingController controller;
   final Currency currency;
   final String? Function(String?) validator; // checked when the user saves
-  final String? instantError; // shown immediately, null means no error
 
   @override
   Widget build(BuildContext context) {
@@ -34,7 +32,6 @@ class MoneyField extends StatelessWidget {
       ],
       decoration: boxDecoration(currency.name.toUpperCase()), // USD or KHR
       validator: validator,
-      forceErrorText: instantError,
     );
   }
 }

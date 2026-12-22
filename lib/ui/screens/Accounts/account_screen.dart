@@ -60,7 +60,8 @@ class _AccountScreenState extends State<AccountScreen> {
               child: FilledButton(
                 onPressed: () => _open('/create-account'),
                 style: FilledButton.styleFrom(
-                  minimumSize: const Size.fromHeight(52),
+                  // Half of the screen width
+                  fixedSize: Size(MediaQuery.sizeOf(context).width / 2, 52),
                 ),
                 child: const Text('Create'),
               ),

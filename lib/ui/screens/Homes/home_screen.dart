@@ -223,18 +223,22 @@ class _HomeScreenState extends State<HomeScreen> {
                         ),
                         const SizedBox(width: 8),
                         Expanded(
-                          child: Text(
-                            // TODO: Shows the total balance of sum account (exclude saving accounts) in USD or KHR depending on _isUSD
-                            // TODO: Replace with actual total balance value
-                            _balanceText(_isUSD ? 'USD: 0.00 \$' : 'KHR: 0 ៛'),
-                            style: GoogleFonts.inter(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w800,
-                              color: const Color(0xFF14181F),
+                          // Makes a long amount smaller, so it stays on one line
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: Text(
+                              // TODO: Shows the total balance of sum account (exclude saving accounts) in USD or KHR depending on _isUSD
+                              // TODO: Replace with actual total balance value
+                              _balanceText(_isUSD ? 'USD: 0.00 \$' : 'KHR: 0 ៛'),
+                              style: GoogleFonts.inter(
+                                fontSize: 20,
+                                fontWeight: FontWeight.w800,
+                                color: const Color(0xFF14181F),
+                              ),
                             ),
                           ),
                         ),
-                        Spacer(),
                         IconButton(
                           icon: Icon(
                             _isBalanceVisible
