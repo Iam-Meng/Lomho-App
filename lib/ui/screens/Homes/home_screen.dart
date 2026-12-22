@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 
+import '../../../model/currency.dart';
 import '../../../service/setting_service.dart';
 import 'widget/home_navigation.dart';
 
@@ -55,14 +57,26 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void initState() {
     super.initState();
-    SettingsService().loadFullName().then((name) {
-      if (mounted) {
-        setState(() {
-          _name = name ?? '';
-          _initials = _buildInitials(_name);
-        });
-      }
+    _loadSettings();
+  }
+
+  // Reads the saved name and default currency.
+  Future<void> _loadSettings() async {
+    final name = await SettingsService().loadFullName();
+    final currency = await SettingsService().loadCurrency();
+    if (!mounted) return;
+    setState(() {
+      _name = name ?? '';
+      _initials = _buildInitials(_name);
+      _isUSD = currency == Currency.usd;
     });
+  }
+
+  // Opens Settings, then loads again because the user may have changed something.
+  Future<void> _openSettings() async {
+    await context.push('/settings');
+    if (!mounted) return;
+    _loadSettings();
   }
 
   String _buildInitials(String name) {
@@ -128,14 +142,13 @@ class _HomeScreenState extends State<HomeScreen> {
             icon: const Icon(Icons.settings_outlined, size: 24),
             tooltip: 'Settings',
             style: IconButton.styleFrom(
-              padding: EdgeInsets
-                  .zero, // no extra space, so the icon sits in the center
+              padding: EdgeInsets.zero, // no extra space, so the icon sits in the center
               side: const BorderSide(color: Colors.black, width: 1),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(12),
               ),
             ),
-            onPressed: () {},
+            onPressed: _openSettings,
           ),
           const SizedBox(
             width: 16,

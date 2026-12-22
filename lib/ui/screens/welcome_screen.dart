@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../service/setting_service.dart';
+import '../widgets/name_form.dart';
 
 class WelcomeScreen extends StatefulWidget {
   const WelcomeScreen({super.key});
@@ -15,167 +16,13 @@ class _WelcomeState extends State<WelcomeScreen> {
   int _currentStep = 1;
   final TextEditingController _firstNameController = TextEditingController();
   final TextEditingController _lastNameController = TextEditingController();
-  bool _firstNameSubmitted = false;
-  bool _lastNameSubmitted = false;
+  bool _submitted = false; // true after the user taps Continue
 
   @override
   void dispose() {
     _firstNameController.dispose();
     _lastNameController.dispose();
     super.dispose();
-  }
-
-  String _buildInitials() {
-    final firstName = _firstNameController.text.trim();
-    final lastName = _lastNameController.text.trim();
-    final firstInitial = firstName.isNotEmpty ? firstName[0].toUpperCase() : '';
-    final lastInitial = lastName.isNotEmpty ? lastName[0].toUpperCase() : '';
-    return '$firstInitial$lastInitial';
-  }
-
-  String _buildGreeting() {
-    final firstName = _firstNameController.text.trim();
-    final lastName = _lastNameController.text.trim();
-    final fullName = '$firstName $lastName'.trim();
-    if (fullName.isEmpty) return 'Hi, there';
-    return 'Hi, $fullName';
-  }
-
-  Widget _buildNameStepContent() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const SizedBox(height: 16),
-        const Text(
-          'First Name *',
-          style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
-        ),
-        const SizedBox(height: 6),
-        TextField(
-          controller: _firstNameController,
-          textInputAction: TextInputAction.next,
-          maxLength: 20,
-          onChanged: (_) => setState(() {}),
-          decoration: InputDecoration(
-            hintText: 'Enter your first name',
-            errorText:
-                _firstNameSubmitted && _firstNameController.text.trim().isEmpty
-                ? 'First name is required'
-                : null,
-            filled: true,
-            fillColor: Colors.white,
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: 16,
-              vertical: 14,
-            ),
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(16),
-              borderSide: const BorderSide(color: Color(0xFFE4E6EE)),
-            ),
-            enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(16),
-              borderSide: const BorderSide(color: Color(0xFFE4E6EE)),
-            ),
-          ),
-        ),
-        const SizedBox(height: 16),
-        const Text(
-          'Last Name *',
-          style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
-        ),
-        const SizedBox(height: 6),
-        TextField(
-          controller: _lastNameController,
-          textInputAction: TextInputAction.done,
-          maxLength: 20,
-          onChanged: (_) => setState(() {}),
-          decoration: InputDecoration(
-            hintText: 'Enter your last name',
-            errorText:
-                _lastNameSubmitted && _lastNameController.text.trim().isEmpty
-                ? 'Last name is required'
-                : null,
-            filled: true,
-            fillColor: Colors.white,
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: 16,
-              vertical: 14,
-            ),
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(16),
-              borderSide: const BorderSide(color: Color(0xFFE4E6EE)),
-            ),
-            enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(16),
-              borderSide: const BorderSide(color: Color(0xFFE4E6EE)),
-            ),
-          ),
-        ),
-        const SizedBox(height: 40),
-        const Text(
-          'PREVIEW',
-          style: TextStyle(
-            fontSize: 11,
-            fontWeight: FontWeight.w700,
-            letterSpacing: 0.8,
-            color: Colors.grey,
-          ),
-        ),
-        const SizedBox(height: 8),
-        Container(
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: const Color(0xFFE4E6EE)),
-          ),
-          child: Row(
-            children: [
-              Container(
-                width: 40,
-                height: 40,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: const Color(0xFF4C5FD5),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Text(
-                  _buildInitials(),
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 15,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      'Welcome to Lomho',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 12, color: Colors.grey),
-                    ),
-                    Text(
-                      _buildGreeting(),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
   }
 
   @override
@@ -246,11 +93,18 @@ class _WelcomeState extends State<WelcomeScreen> {
                         _currentStep = 1;
                       });
                     },
-                    bodyContent: _buildNameStepContent(),
+                    bodyContent: Padding(
+                      padding: const EdgeInsets.only(top: 16),
+                      child: NameForm(
+                        firstNameController: _firstNameController,
+                        lastNameController: _lastNameController,
+                        showErrors: _submitted,
+                        onChanged: () => setState(() {}),
+                      ),
+                    ),
                     onNext: () async {
                       setState(() {
-                        _firstNameSubmitted = true;
-                        _lastNameSubmitted = true;
+                        _submitted = true;
                       });
                       final first = _firstNameController.text.trim();
                       final last = _lastNameController.text.trim();

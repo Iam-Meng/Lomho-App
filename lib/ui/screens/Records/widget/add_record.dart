@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../../model/currency.dart';
+import '../../../../service/setting_service.dart';
 import '../../../theme/app_colors.dart';
 
 enum _RecordKind { expense, income, transfer }
@@ -18,6 +20,21 @@ class _AddRecordState extends State<AddRecord> {
   // The date and time of the record. Both start at "right now".
   DateTime _date = DateTime.now();
   TimeOfDay _time = TimeOfDay.now();
+
+  @override
+  void initState() {
+    super.initState();
+    _loadCurrency();
+  }
+
+  // Starts with the default currency chosen in Settings.
+  Future<void> _loadCurrency() async {
+    final currency = await SettingsService().loadCurrency();
+    if (!mounted) return;
+    setState(() {
+      _currency = currency == Currency.khr ? 'KHR' : 'USD';
+    });
+  }
 
   // Opens a calendar so the user can choose a day.
   Future<void> _pickDate() async {
