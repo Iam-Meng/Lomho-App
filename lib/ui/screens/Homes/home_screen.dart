@@ -205,6 +205,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 padding: const EdgeInsets.all(12.0),
                 decoration: BoxDecoration(
                   color: Colors.white,
+                  borderRadius: BorderRadius.circular(8),
                   border: Border.all(color: Colors.black, width: 1),
                 ),
                 child: Column(

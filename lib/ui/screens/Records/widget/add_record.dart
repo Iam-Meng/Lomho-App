@@ -22,6 +22,7 @@ class _AddRecordState extends State<AddRecord> {
   double? _storedValue;
   String? _pendingOperator;
   bool _replaceAmountOnNextDigit = false;
+  bool _isTransfer = false; 
   // The date and time of the record. Both start at "right now".
   DateTime _date = DateTime.now();
   TimeOfDay _time = TimeOfDay.now();
