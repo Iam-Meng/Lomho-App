@@ -1,2 +1,6 @@
-2026/12/22-17:26:51.987 5c34 Creating DB C:\Users\USER\AppData\Local\Temp\flutter_tools.8c02ca82\flutter_tools_chrome_device.efa24c52\Default\Service Worker\Database since it was missing.
-2026/12/22-17:26:52.027 5c34 Delete type=3 #1
+2026/12/23-00:23:43.757 bc4 Recovering log #6
+2026/12/23-00:23:43.788 bc4 Delete type=0 #3
+2026/12/23-00:23:43.788 bc4 Delete type=0 #6
+2026/12/23-00:23:43.788 bc4 Delete type=3 #1
+2026/12/23-00:23:43.789 bc4 Delete type=3 #2
+2026/12/23-00:23:43.789 bc4 Delete type=3 #4

@@ -16,11 +16,13 @@ class RecordList extends StatelessWidget {
     required this.month,
     required this.filter,
     this.moreFilter = const RecordFilter(),
+    this.onRecordTap,
   });
 
   final DateTime month;
   final String filter; // All, Expense or Income
   final RecordFilter moreFilter; // category, account and currency
+  final Future<void> Function(String accountId, String recordId)? onRecordTap;
 
   // A record is hidden as soon as one filter does not match it.
   bool _isShown(MoneyRecord record, String accountName) {
@@ -49,7 +51,15 @@ class RecordList extends StatelessWidget {
       );
       for (final record in records) {
         if (_isShown(record, account.name)) {
-          tiles.add(RecordTile(record: record, accountName: account.name));
+          tiles.add(
+            RecordTile(
+              record: record,
+              accountName: account.name,
+              onTap: onRecordTap == null
+                  ? null
+                  : () => onRecordTap!(account.id, record.id),
+            ),
+          );
         }
       }
     }

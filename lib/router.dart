@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'ui/screens/welcome_screen.dart';
 import 'ui/screens/Homes/home_screen.dart';
 import 'ui/screens/Records/record_screen.dart';
+import 'ui/screens/Records/edit_record_screen.dart';
 import 'ui/screens/Records/widget/add_record.dart';
 import 'ui/screens/Settings/settings_screen.dart';
 import 'ui/screens/Settings/edit_profile_screen.dart';
@@ -18,6 +19,13 @@ final router = GoRouter(
     GoRoute(path: '/home', builder: (c, s) => const HomeScreen()),
     GoRoute(path: '/add-record', builder: (c, s) => const AddRecord()),
     GoRoute(path: '/records', builder: (c, s) => const RecordScreen()),
+    GoRoute(
+      path: '/edit-record/:accountId/:recordId',
+      builder: (c, s) => EditRecordScreen(
+        accountId: s.pathParameters['accountId']!,
+        recordId: s.pathParameters['recordId']!,
+      ),
+    ),
     GoRoute(path: '/challenges', builder: (c, s) => const ChallengeScreen()),
     GoRoute(
       path: '/create-challenge',

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../theme/app_colors.dart';
 import '../../widgets/month_selector.dart';
@@ -32,6 +33,12 @@ class _RecordScreenState extends State<RecordScreen> {
     setState(() {
       _moreFilter = chosen;
     });
+  }
+
+  Future<void> _openRecord(String accountId, String recordId) async {
+    await context.push('/edit-record/$accountId/$recordId');
+    if (!mounted) return;
+    setState(() {});
   }
 
   // For example: Food, Cash, USD
@@ -93,6 +100,7 @@ class _RecordScreenState extends State<RecordScreen> {
                 month: _month,
                 filter: _filter,
                 moreFilter: _moreFilter,
+                onRecordTap: _openRecord,
               ),
             ),
           ),

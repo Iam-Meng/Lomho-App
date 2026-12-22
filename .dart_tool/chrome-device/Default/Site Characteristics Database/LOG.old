@@ -1,5 +1,7 @@
-2026/12/22-17:26:51.731 277c Log #3: 3 ops saved to Table #4 OK
-2026/12/22-17:26:51.741 277c Archiving C:\Users\USER\AppData\Local\Temp\flutter_tools.8c02ca82\flutter_tools_chrome_device.efa24c52\Default\Site Characteristics Database/000003.log: OK
-2026/12/22-17:26:51.742 277c Table #4: 3 entries OK
-2026/12/22-17:26:51.749 277c Archiving C:\Users\USER\AppData\Local\Temp\flutter_tools.8c02ca82\flutter_tools_chrome_device.efa24c52\Default\Site Characteristics Database/MANIFEST-000001: OK
-2026/12/22-17:26:51.775 277c **** Repaired leveldb C:\Users\USER\AppData\Local\Temp\flutter_tools.8c02ca82\flutter_tools_chrome_device.efa24c52\Default\Site Characteristics Database; recovered 1 files; 219 bytes. Some data may have been lost. ****
+2026/12/22-20:39:04.045 5f9c Recovering log #6
+2026/12/22-20:39:04.045 5f9c Level-0 table #8: started
+2026/12/22-20:39:04.048 5f9c Level-0 table #8: 162 bytes OK
+2026/12/22-20:39:04.061 5f9c Delete type=0 #3
+2026/12/22-20:39:04.061 5f9c Delete type=0 #6
+2026/12/22-20:39:04.061 5f9c Delete type=3 #1
+2026/12/22-20:39:04.061 5f9c Delete type=3 #5

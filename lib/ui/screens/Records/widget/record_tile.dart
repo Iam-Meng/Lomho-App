@@ -10,10 +10,12 @@ class RecordTile extends StatelessWidget {
     super.key,
     required this.record,
     required this.accountName,
+    this.onTap,
   });
 
   final MoneyRecord record;
   final String accountName;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -26,6 +28,7 @@ class RecordTile extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: ListTile(
+        onTap: onTap,
         tileColor: AppColors.surface,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(12),

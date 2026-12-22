@@ -52,6 +52,12 @@ class _HomeScreenState extends State<HomeScreen> {
     _loadSettings();
   }
 
+  Future<void> _openRecord(String accountId, String recordId) async {
+    await context.push('/edit-record/$accountId/$recordId');
+    if (!mounted) return;
+    setState(() {});
+  }
+
   // One of the square buttons at the top right
   Widget _buildTopButton({
     required IconData icon,
@@ -162,7 +168,11 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ),
 
-            RecordList(month: _month, filter: _filter),
+            RecordList(
+              month: _month,
+              filter: _filter,
+              onRecordTap: _openRecord,
+            ),
           ],
         ),
       ),

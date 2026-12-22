@@ -48,6 +48,65 @@ class RecordService {
     _storage.save();
   }
 
+  void updateRecord({
+    required String fromAccountId,
+    required String recordId,
+    required String accountId,
+    required Category category,
+    required Currency currency,
+    required int amount,
+    required DateTime date,
+    String note = '',
+  }) {
+    if (amount <= 0) {
+      throw ArgumentError('Amount must be greater than zero');
+    }
+
+    final source = _storage.getAccount(fromAccountId);
+    final destination = _storage.getAccount(accountId);
+    final current = source.findRecord(recordId);
+    final updated = MoneyRecord(
+      id: current.id,
+      category: category,
+      currency: currency,
+      amount: amount,
+      date: date,
+      note: note,
+    );
+
+    if (source.id == destination.id) {
+      for (final balanceCurrency in Currency.values) {
+        var balance = source.balanceOf(balanceCurrency);
+        if (balanceCurrency == current.currency) {
+          balance -= current.signedAmount;
+        }
+        if (balanceCurrency == currency) {
+          balance += updated.signedAmount;
+        }
+        if (balance < 0) {
+          throw StateError(
+            'Editing this record would make the balance negative',
+          );
+        }
+      }
+    } else {
+      final sourceBalance =
+          source.balanceOf(current.currency) - current.signedAmount;
+      if (sourceBalance < 0) {
+        throw StateError('Editing this record would make the balance negative');
+      }
+      final destinationBalance =
+          destination.balanceOf(currency) + updated.signedAmount;
+      if (destinationBalance < 0) {
+        throw StateError('Not enough balance');
+      }
+    }
+
+    source.removeRecord(recordId);
+    destination.addRecord(updated);
+    _storage.save();
+  }
+
   List<MoneyRecord> getRecordsByMonth(String accountId, int year, int month) {
     final list = _storage
         .getAccount(accountId)

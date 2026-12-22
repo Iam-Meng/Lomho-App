@@ -8,6 +8,7 @@ import 'package:lomho_app/router.dart';
 import 'package:lomho_app/service/app_services.dart';
 import 'package:lomho_app/ui/screens/Records/widget/add_record.dart';
 import 'package:lomho_app/ui/widgets/dropdown_box.dart';
+import 'package:lomho_app/ui/widgets/money_field.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -140,6 +141,50 @@ void main() {
     expect(find.text('+\$7.00'), findsOneWidget);
     await tapText(tester, 'Expense');
     expect(find.text('No records this month'), findsOneWidget);
+  });
+
+  testWidgets('R7 tapping a record opens edit and updates the list', (
+    tester,
+  ) async {
+    final source = accountService.createAccount(
+      'Cash',
+      openingBalance: const {Currency.usd: 2000},
+    );
+    final destination = accountService.createAccount(
+      'Bank',
+      openingBalance: const {Currency.usd: 3000},
+    );
+    recordService.addRecord(
+      accountId: source.id,
+      category: categories.first,
+      currency: Currency.usd,
+      amount: 500,
+      date: DateTime.now(),
+    );
+
+    router.go('/records');
+    await tester.pumpWidget(const LomhoApp());
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Food'));
+    await tester.pumpAndSettle();
+    expect(find.text('Edit Record'), findsOneWidget);
+
+    await tester.enterText(find.byType(MoneyField), '7');
+    await tester.tap(find.byType(DropdownBox<String>));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Bank').last);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField).last, 'Lunch');
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+
+    expect(source.records, isEmpty);
+    expect(source.balanceOf(Currency.usd), 2000);
+    expect(destination.records.single.amount, 700);
+    expect(destination.records.single.note, 'Lunch');
+    expect(destination.balanceOf(Currency.usd), 2300);
+    expect(find.text('-\$7.00'), findsOneWidget);
+    expect(find.text('Bank  |  Lunch'), findsOneWidget);
   });
 
   testWidgets('R6 Records filters by category, account and currency', (
