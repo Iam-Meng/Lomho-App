@@ -18,6 +18,24 @@ class MoneyRecord {
     this.note = '',
   });
 
+  factory MoneyRecord.fromJson(Map<String, dynamic> json) => MoneyRecord(
+    id: json['id'],
+    category: findCategory(json['category']),
+    currency: Currency.values.byName(json['currency']),
+    amount: json['amount'],
+    date: DateTime.parse(json['date']),
+    note: json['note'],
+  );
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'category': category.id,
+    'currency': currency.name,
+    'amount': amount,
+    'date': date.toIso8601String(),
+    'note': note,
+  };
+
   RecordType get type => category.type;
 
   int get signedAmount => type == RecordType.income ? amount : -amount;

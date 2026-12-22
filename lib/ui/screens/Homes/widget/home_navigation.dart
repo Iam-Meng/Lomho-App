@@ -16,13 +16,17 @@ class HomeNavigation extends StatelessWidget {
 
   static const _destinations = [
     _NavigationDestination('Home', Icons.home_outlined, '/home'),
-    _NavigationDestination('Analysis', Icons.bar_chart_outlined, '/analysis'),
+    _NavigationDestination(
+      'Account',
+      Icons.account_balance_outlined,
+      '/accounts',
+    ),
     _NavigationDestination('Add Record', Icons.add, '/add-record'),
     _NavigationDestination('Records', Icons.receipt_long_outlined, '/records'),
     _NavigationDestination(
       'Challenge',
       Icons.emoji_events_outlined,
-      '/challenge',
+      '/challenges',
     ),
   ];
 

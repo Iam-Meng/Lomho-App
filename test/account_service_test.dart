@@ -4,6 +4,7 @@ import 'package:lomho_app/model/currency.dart';
 import 'package:lomho_app/service/account_service.dart';
 import 'package:lomho_app/service/record_service.dart';
 import 'package:lomho_app/service/storage_service.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'test_data.dart';
 
@@ -14,6 +15,7 @@ void main() {
   late Account cash;
 
   setUp(() {
+    SharedPreferences.setMockInitialValues({});
     storage = StorageService();
     accounts = AccountService(storage);
     records = RecordService(storage);
@@ -196,6 +198,28 @@ void main() {
       expect(accounts.isNameTaken(' aba '), true);
       expect(accounts.isNameTaken('ABA', exceptId: bank.id), false);
       expect(accounts.isNameTaken('Wing'), false);
+    });
+  });
+
+  group('Total balance', () {
+    test('T36 adds both currencies, without saving accounts', () {
+      accounts.deleteAllAccounts();
+      expect(accounts.getTotalBalance(Currency.usd), 0);
+      accounts.createAccount(
+        'Wing',
+        openingBalance: {Currency.usd: 1000, Currency.khr: 41000},
+      );
+      accounts.createAccount('Coins', openingBalance: {Currency.usd: 500});
+      accounts.createAccount(
+        'Future',
+        type: AccountType.saving,
+        openingBalance: {Currency.usd: 99900},
+      );
+      // 15 dollars + 41,000 riel (10 dollars)
+      expect(accounts.getTotalBalance(Currency.usd), 2500);
+      expect(accounts.getTotalBalance(Currency.khr), 102500);
+      expect(accounts.getSubtotal(Currency.usd), 1500);
+      expect(accounts.getSubtotal(Currency.khr), 41000);
     });
   });
 

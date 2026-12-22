@@ -31,6 +31,7 @@ class RecordTile extends StatelessWidget {
           borderRadius: BorderRadius.circular(12),
           side: const BorderSide(color: AppColors.border),
         ),
+        leading: Icon(record.category.icon, color: AppColors.textPrimary),
         title: Text(
           record.category.name,
           style: const TextStyle(

@@ -5,6 +5,7 @@ import '../../../model/currency.dart';
 import '../../../service/app_services.dart';
 import '../../../service/setting_service.dart';
 import '../../theme/app_colors.dart';
+import '../../widgets/confirm_dialog.dart';
 import '../../widgets/currency_selector.dart';
 import 'widget/settings_tile.dart';
 
@@ -41,32 +42,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   // Asks the user first, then deletes everything and goes back to Welcome.
   Future<void> _deleteAllData() async {
-    final bool? confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Confirmation'),
-        content: const Text(
-          'Are you sure you want to delete all data? This cannot be undone.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Back'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            style: TextButton.styleFrom(foregroundColor: AppColors.expense),
-            child: const Text('Confirm'),
-          ),
-        ],
-      ),
+    final bool confirmed = await showConfirmDialog(
+      context,
+      'Are you sure you want to delete all data? This cannot be undone.',
     );
-
-    // confirmed is null when the user taps outside the pop-up
-    if (confirmed != true) return;
+    if (!confirmed) return;
 
     await SettingsService().deleteAllData();
     accountService.deleteAllAccounts();
+    challengeService.deleteAllChallenges();
+    goalService.deleteAllGoals();
     if (!mounted) return;
     context.go('/');
   }
@@ -91,11 +76,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
               onTap: () => context.push('/edit-profile'),
             ),
             SettingsTile(
-              icon: Icons.account_balance_outlined,
-              label: 'Manage Bank Account',
-              onTap: () => context.push('/accounts'),
-            ),
-            SettingsTile(
               icon: Icons.monetization_on_outlined,
               label: 'Default Currency',
               trailing: CurrencySelector(
@@ -114,11 +94,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   fontWeight: FontWeight.w600,
                 ),
               ),
-            ),
-            SettingsTile(
-              icon: Icons.sell_outlined,
-              label: 'Add New Category',
-              onTap: () => context.push('/add-category'),
             ),
             const SizedBox(height: 60),
             SettingsTile(

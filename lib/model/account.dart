@@ -29,6 +29,38 @@ class Account {
     Map<Currency, int> openingBalance = const {},
   }) : openingBalance = Map.of(openingBalance);
 
+  factory Account.fromJson(Map<String, dynamic> json) {
+    final account = Account(
+      id: json['id'],
+      name: json['name'],
+      type: AccountType.values.byName(json['type']),
+      currency: Currency.values.byName(json['currency']),
+      isDefault: json['isDefault'],
+      openingBalance: {Currency.usd: json['usd'], Currency.khr: json['khr']},
+    );
+    for (final record in json['records']) {
+      account.addRecord(MoneyRecord.fromJson(record));
+    }
+    return account;
+  }
+
+  Map<String, dynamic> toJson() {
+    final List<Map<String, dynamic>> recordList = [];
+    for (final record in _records) {
+      recordList.add(record.toJson());
+    }
+    return {
+      'id': id,
+      'name': name,
+      'type': type.name,
+      'currency': currency.name,
+      'isDefault': isDefault,
+      'usd': openingBalance[Currency.usd] ?? 0,
+      'khr': openingBalance[Currency.khr] ?? 0,
+      'records': recordList,
+    };
+  }
+
   List<MoneyRecord> get records => List.unmodifiable(_records);
 
   bool get hasRecords => _records.isNotEmpty;
@@ -49,9 +81,9 @@ class Account {
   void addRecord(MoneyRecord record) => _records.add(record);
 
   MoneyRecord findRecord(String recordId) => _records.firstWhere(
-        (record) => record.id == recordId,
-        orElse: () => throw ArgumentError('Record not found: $recordId'),
-      );
+    (record) => record.id == recordId,
+    orElse: () => throw ArgumentError('Record not found: $recordId'),
+  );
 
   void removeRecord(String recordId) =>
       _records.removeWhere((record) => record.id == recordId);

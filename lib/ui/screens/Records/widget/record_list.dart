@@ -2,21 +2,39 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../model/category.dart';
+import '../../../../model/record.dart';
 import '../../../../service/app_services.dart';
 import '../../../theme/app_colors.dart';
+import 'record_filter_sheet.dart';
 import 'record_tile.dart';
 
 /// The records of one month, newest first, with a title for each day.
 /// Used by Home and Records. It does not scroll, the screen does.
 class RecordList extends StatelessWidget {
-  const RecordList({super.key, required this.month, required this.filter});
+  const RecordList({
+    super.key,
+    required this.month,
+    required this.filter,
+    this.moreFilter = const RecordFilter(),
+  });
 
   final DateTime month;
   final String filter; // All, Expense or Income
+  final RecordFilter moreFilter; // category, account and currency
 
-  bool _isShown(RecordType type) {
-    if (filter == 'Expense') return type == RecordType.expense;
-    if (filter == 'Income') return type == RecordType.income;
+  // A record is hidden as soon as one filter does not match it.
+  bool _isShown(MoneyRecord record, String accountName) {
+    if (filter == 'Expense' && record.type != RecordType.expense) return false;
+    if (filter == 'Income' && record.type != RecordType.income) return false;
+
+    final String category = moreFilter.category;
+    final String account = moreFilter.account;
+    final String currency = moreFilter.currency;
+    if (category != '' && record.category.name != category) return false;
+    if (account != '' && accountName != account) return false;
+    if (currency != '' && record.currency.name.toUpperCase() != currency) {
+      return false;
+    }
     return true;
   }
 
@@ -30,7 +48,7 @@ class RecordList extends StatelessWidget {
         month.month,
       );
       for (final record in records) {
-        if (_isShown(record.type)) {
+        if (_isShown(record, account.name)) {
           tiles.add(RecordTile(record: record, accountName: account.name));
         }
       }
@@ -48,12 +66,14 @@ class RecordList extends StatelessWidget {
   Widget build(BuildContext context) {
     final List<RecordTile> tiles = _buildTiles();
     if (tiles.isEmpty) {
-      return const Padding(
-        padding: EdgeInsets.all(40),
+      return Padding(
+        padding: const EdgeInsets.all(40),
         child: Text(
-          'No records this month',
+          moreFilter.isEmpty
+              ? 'No records this month'
+              : 'No records match this filter',
           textAlign: TextAlign.center,
-          style: TextStyle(color: AppColors.textSecondary),
+          style: const TextStyle(color: AppColors.textSecondary),
         ),
       );
     }

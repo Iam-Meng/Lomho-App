@@ -1,0 +1,200 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:lomho_app/app.dart';
+import 'package:lomho_app/model/account.dart';
+import 'package:lomho_app/model/challenge.dart';
+import 'package:lomho_app/model/currency.dart';
+import 'package:lomho_app/router.dart';
+import 'package:lomho_app/service/app_services.dart';
+import 'package:lomho_app/service/storage_service.dart';
+import 'package:lomho_app/ui/widgets/dropdown_box.dart';
+import 'package:lomho_app/ui/widgets/money_field.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'test_data.dart' show openingMoney;
+
+void main() {
+  late Account cash;
+  late Account savings;
+
+  final today = DateTime(2026, 12, 22);
+  final end = DateTime(2026, 12, 31, 23, 59);
+
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+    accountService.deleteAllAccounts();
+    challengeService.deleteAllChallenges();
+    goalService.deleteAllGoals();
+    cash = accountService.createAccount('Cash', openingBalance: openingMoney);
+    savings = accountService.createAccount('Bank', type: AccountType.saving);
+  });
+
+  void saveMoney(int amount) => accountService.transfer(
+    fromId: cash.id,
+    toId: savings.id,
+    fromCurrency: Currency.usd,
+    toCurrency: Currency.usd,
+    amount: amount,
+  );
+
+  test('G1 a transfer moves the goal, both currencies count', () {
+    final goal = goalService.createGoal(
+      name: 'Laptop',
+      accountId: savings.id,
+      currency: Currency.usd,
+      target: 2000,
+      now: today,
+      end: end,
+    );
+    saveMoney(1500);
+    expect(goalService.getSaved(savings.id, Currency.usd), 1500);
+    expect(goalService.getStatus(goal, today), ChallengeStatus.ongoing);
+    expect(
+      goalService.getStatus(goal, DateTime(2027, 1, 1)),
+      ChallengeStatus.failed,
+    );
+    accountService.transfer(
+      fromId: cash.id,
+      toId: savings.id,
+      fromCurrency: Currency.khr,
+      toCurrency: Currency.khr,
+      amount: 20500, // 5 dollars
+    );
+    expect(goalService.getStatus(goal, today), ChallengeStatus.completed);
+  });
+
+  test('G2 a wrong goal is not created', () {
+    void create(String accountId, int target) => goalService.createGoal(
+      name: 'Laptop',
+      accountId: accountId,
+      currency: Currency.usd,
+      target: target,
+      now: today,
+      end: end,
+    );
+    expect(() => create(savings.id, 0), throwsArgumentError);
+    expect(() => create(cash.id, 2000), throwsArgumentError); // not Saving
+    create(savings.id, 2000);
+    expect(() => create(savings.id, 3000), throwsStateError);
+  });
+
+  test('G3 an account with a goal cannot be deleted or change type', () {
+    final goal = goalService.createGoal(
+      name: 'Laptop',
+      accountId: savings.id,
+      currency: Currency.usd,
+      target: 2000,
+      now: today,
+      end: end,
+    );
+    void changeToCash() => accountService.updateAccount(
+      savings.id,
+      name: 'Savings',
+      balance: {},
+      type: AccountType.cash,
+      currency: Currency.usd,
+      isDefault: false,
+    );
+    expect(() => accountService.deleteAccount(savings.id), throwsStateError);
+    expect(changeToCash, throwsStateError);
+    goalService.deleteGoal(goal.id);
+    changeToCash();
+    accountService.deleteAccount(savings.id);
+    expect(accountService.getAll().length, 1);
+  });
+
+  test(
+    'G4 goals are saved, and older data without goals still opens',
+    () async {
+      goalService.createGoal(
+        name: 'Laptop',
+        accountId: savings.id,
+        currency: Currency.khr,
+        target: 2000,
+        now: today,
+        end: end,
+        note: 'For school',
+      );
+      await pumpEventQueue();
+      final reopened = StorageService();
+      await reopened.load();
+      final goal = reopened.goals.single;
+      expect(goal.name, 'Laptop');
+      expect(goal.accountId, savings.id);
+      expect(goal.currency, Currency.khr);
+      expect(goal.target, 2000);
+      expect(goal.note, 'For school');
+      expect(goal.end, end);
+
+      SharedPreferences.setMockInitialValues({
+        'lomho_data': '{"counter":3,"accounts":[],"challenges":[]}',
+      });
+      await reopened.load();
+      expect(reopened.goals, isEmpty);
+    },
+  );
+
+  testWidgets('G5 create with errors, then the card, then delete', (
+    tester,
+  ) async {
+    Future<void> tapText(String text) async {
+      await tester.ensureVisible(find.text(text).last); // scrolls to it
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(text).last);
+      await tester.pumpAndSettle();
+    }
+
+    tester.view.physicalSize = const Size(390, 763);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    saveMoney(500);
+    router.go('/challenges');
+    await tester.pumpWidget(const LomhoApp());
+    await tester.pumpAndSettle();
+    await tapText('Create');
+    await tapText('Create Saving Budget');
+    expect(find.text('Choose a category'), findsOne);
+
+    await tapText('Saving Goal'); // the old errors go away
+    expect(find.text('Name is required'), findsNothing);
+    await tapText('Create Saving Goal');
+    expect(find.text('Name is required'), findsOne);
+    expect(find.text('Choose an account'), findsOne);
+    expect(find.text('Amount is required'), findsOne);
+
+    await tester.tap(find.byType(DropdownBox<String>));
+    await tester.pumpAndSettle();
+    expect(find.text('Cash'), findsNothing); // only Saving accounts
+    await tapText('Bank');
+    await tester.enterText(find.byType(TextFormField).first, 'Laptop');
+    await tester.enterText(find.byType(MoneyField), '5');
+    await tester.pumpAndSettle();
+    expect(find.text('You already have \$5.00'), findsOne);
+    await tester.enterText(find.byType(MoneyField), '20');
+    await tapText('Create Saving Goal');
+
+    expect(find.text('Laptop'), findsOne);
+    expect(find.text('\$5.00 / \$20.00'), findsOne);
+    expect(find.text('\$15.00 to go'), findsOne);
+
+    await tester.tap(find.byTooltip('Delete challenge'));
+    await tester.pumpAndSettle();
+    await tapText('Confirm');
+    expect(find.text('Laptop'), findsNothing);
+  });
+
+  testWidgets('G6 without a Saving account the form says what to do', (
+    tester,
+  ) async {
+    accountService.deleteAccount(savings.id);
+    router.go('/create-challenge');
+    await tester.pumpWidget(const LomhoApp());
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Saving Goal'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Create Saving Goal'));
+    await tester.tap(find.text('Create Saving Goal'));
+    await tester.pumpAndSettle();
+    expect(find.text('Create a Saving account first'), findsOne);
+  });
+}

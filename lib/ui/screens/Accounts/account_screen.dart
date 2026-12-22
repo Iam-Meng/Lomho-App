@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../service/app_services.dart';
 import '../../theme/app_colors.dart';
+import '../Homes/widget/home_navigation.dart';
 import 'widget/account_card.dart';
 
 /// Manage Bank Account: the list of all accounts.
@@ -68,6 +69,10 @@ class _AccountScreenState extends State<AccountScreen> {
             ),
           ],
         ),
+      ),
+      bottomNavigationBar: HomeNavigation(
+        selectedIndex: 1,
+        onRecordAdded: () => setState(() {}),
       ),
     );
   }

@@ -29,6 +29,7 @@ class AccountService {
     );
     _storage.accounts.add(account);
     _setDefault(account, isDefault);
+    _storage.save();
     return account;
   }
 
@@ -43,6 +44,9 @@ class AccountService {
   }) {
     final account = _storage.getAccount(id);
     _checkBalance(balance);
+    if (type != AccountType.saving && _storage.hasGoal(id)) {
+      throw StateError('An account with a saving goal must stay Saving');
+    }
     renameAccount(id, name);
     account.type = type;
     account.currency = currency;
@@ -51,6 +55,7 @@ class AccountService {
       // Adds only the difference between the new and the old balance
       account.addAmount(money, balance[money]! - account.balanceOf(money));
     }
+    _storage.save();
   }
 
   /// Changes USD to KHR or KHR to USD, with the exchange rate of the app.
@@ -90,6 +95,7 @@ class AccountService {
     if (received == 0) throw StateError('Amount is too small');
     from.addAmount(fromCurrency, -amount);
     to.addAmount(toCurrency, received);
+    _storage.save();
   }
 
   void renameAccount(String id, String newName) {
@@ -97,6 +103,7 @@ class AccountService {
     final clean = _validName(newName);
     _checkNameFree(clean, exceptId: id);
     account.name = clean;
+    _storage.save();
   }
 
   void deleteAccount(String id) {
@@ -104,13 +111,36 @@ class AccountService {
     if (account.hasRecords) {
       throw StateError('Cannot delete an account that has records');
     }
+    if (_storage.hasGoal(id)) {
+      throw StateError('Cannot delete an account that has a saving goal');
+    }
     _storage.accounts.remove(account);
+    _storage.save();
   }
 
-  void deleteAllAccounts() => _storage.accounts.clear();
+  void deleteAllAccounts() {
+    _storage.accounts.clear();
+    _storage.save();
+  }
 
   int getBalance(String id, Currency currency) =>
       _storage.getAccount(id).balanceOf(currency);
+
+  /// All the $ or all the ៛ of every account, without saving accounts.
+  int getSubtotal(Currency currency) {
+    int total = 0;
+    for (final account in _storage.accounts) {
+      if (account.type == AccountType.saving) continue;
+      total += account.balanceOf(currency);
+    }
+    return total;
+  }
+
+  /// The $ and the ៛ together, changed to one currency.
+  int getTotalBalance(Currency currency) {
+    return convert(getSubtotal(Currency.usd), Currency.usd, currency) +
+        convert(getSubtotal(Currency.khr), Currency.khr, currency);
+  }
 
   // Only one account can be the default one.
   void _setDefault(Account account, bool isDefault) {

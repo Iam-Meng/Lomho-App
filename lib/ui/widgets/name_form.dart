@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
+import 'form_style.dart';
 
 /// The two name boxes and the preview.
 /// Used by the Welcome screen and the Edit Profile screen.
@@ -72,34 +73,14 @@ class NameForm extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          label,
-          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
-        ),
-        const SizedBox(height: 6),
+        FieldLabel(label),
         TextField(
           controller: controller,
           textInputAction: action,
           maxLength: 20,
           onChanged: (_) => onChanged(),
-          decoration: InputDecoration(
-            hintText: hint,
-            errorText: showErrors && isEmpty ? error : null,
-            filled: true,
-            fillColor: AppColors.surface,
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: 16,
-              vertical: 14,
-            ),
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(16),
-              borderSide: const BorderSide(color: AppColors.border),
-            ),
-            enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(16),
-              borderSide: const BorderSide(color: AppColors.border),
-            ),
-          ),
+          decoration: boxDecoration(hint)
+              .copyWith(errorText: showErrors && isEmpty ? error : null),
         ),
       ],
     );

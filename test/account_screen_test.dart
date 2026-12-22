@@ -17,12 +17,12 @@ void main() {
     storage.accounts.clear();
   });
 
-  // Opens Manage Bank Account from Settings.
+  // Opens Manage Bank Account from the bottom bar.
   Future<void> openAccounts(WidgetTester tester) async {
-    router.go('/settings');
+    router.go('/home');
     await tester.pumpWidget(const LomhoApp());
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Manage Bank Account'));
+    await tester.tap(find.text('Account'));
     await tester.pumpAndSettle();
   }
 
@@ -187,7 +187,7 @@ void main() {
     tester,
   ) async {
     await openTransfer(tester);
-    expect(find.text('Create an account first, in Settings'), findsOneWidget);
+    expect(find.text('Create an account first'), findsOneWidget);
     await tapSave(tester); // does nothing
     expect(find.byType(TransferForm), findsOneWidget);
 

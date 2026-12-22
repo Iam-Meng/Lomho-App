@@ -33,6 +33,7 @@ class RecordService {
       note: note,
     );
     account.addRecord(record);
+    _storage.save();
     return record;
   }
 
@@ -44,6 +45,7 @@ class RecordService {
       throw StateError('Deleting this income would make the balance negative');
     }
     account.removeRecord(recordId);
+    _storage.save();
   }
 
   List<MoneyRecord> getRecordsByMonth(String accountId, int year, int month) {

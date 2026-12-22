@@ -1,10 +1,16 @@
 import 'account_service.dart';
+import 'challenge_service.dart';
+import 'goal_service.dart';
 import 'record_service.dart';
 import 'storage_service.dart';
 
 // One storage for the whole app, so every screen sees the same data.
-// shortcut: kept in memory only, accounts and records are lost when the app closes.
-// Save them on the device when all screens work.
+// main.dart loads it when the app starts, the services save it after each change.
 final StorageService storage = StorageService();
 final AccountService accountService = AccountService(storage);
 final RecordService recordService = RecordService(storage);
+final GoalService goalService = GoalService(storage, accountService);
+final ChallengeService challengeService = ChallengeService(
+  storage,
+  accountService,
+);

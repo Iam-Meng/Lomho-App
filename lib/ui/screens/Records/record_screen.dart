@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../../theme/app_colors.dart';
 import '../../widgets/month_selector.dart';
+import '../../widgets/tab_button.dart';
 import '../Homes/widget/home_navigation.dart';
+import 'widget/record_filter_sheet.dart';
 import 'widget/record_list.dart';
 
 /// The history of all expenses and incomes, one month at a time.
@@ -16,6 +18,31 @@ class RecordScreen extends StatefulWidget {
 class _RecordScreenState extends State<RecordScreen> {
   DateTime _month = DateTime.now();
   String _filter = 'All';
+  RecordFilter _moreFilter = const RecordFilter();
+
+  Future<void> _openFilter() async {
+    final RecordFilter? chosen = await showModalBottomSheet<RecordFilter>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true, // the panel is as tall as its content
+      backgroundColor: AppColors.surface,
+      builder: (context) => RecordFilterSheet(filter: _moreFilter),
+    );
+    if (chosen == null) return; // closed without Apply or Clear
+    setState(() {
+      _moreFilter = chosen;
+    });
+  }
+
+  // For example: Food, Cash, USD
+  String _filterText() {
+    final List<String> chosen = [];
+    if (_moreFilter.category != '') chosen.add(_moreFilter.category);
+    if (_moreFilter.account != '') chosen.add(_moreFilter.account);
+    if (_moreFilter.currency != '') chosen.add(_moreFilter.currency);
+    if (chosen.isEmpty) return 'All records';
+    return chosen.join(', ');
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -45,14 +72,28 @@ class _RecordScreenState extends State<RecordScreen> {
             child: Row(
               children: [
                 for (final filter in const ['All', 'Expense', 'Income'])
-                  Expanded(child: _buildFilterButton(filter)),
+                  Expanded(
+                    child: TabButton(
+                      label: filter,
+                      isSelected: _filter == filter,
+                      onPressed: () {
+                        setState(() {
+                          _filter = filter;
+                        });
+                      },
+                    ),
+                  ),
               ],
             ),
           ),
-          const SizedBox(height: 8),
+          _buildFilterRow(),
           Expanded(
             child: SingleChildScrollView(
-              child: RecordList(month: _month, filter: _filter),
+              child: RecordList(
+                month: _month,
+                filter: _filter,
+                moreFilter: _moreFilter,
+              ),
             ),
           ),
         ],
@@ -64,30 +105,29 @@ class _RecordScreenState extends State<RecordScreen> {
     );
   }
 
-  // Same look as the Expense / Income / Transfer buttons of Add Record
-  Widget _buildFilterButton(String filter) {
-    final bool isSelected = _filter == filter;
-
+  // What is shown now, and the button that opens the filter panel
+  Widget _buildFilterRow() {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 3),
-      child: OutlinedButton(
-        onPressed: () {
-          setState(() {
-            _filter = filter;
-          });
-        },
-        style: OutlinedButton.styleFrom(
-          foregroundColor: isSelected ? Colors.white : AppColors.textPrimary,
-          backgroundColor: isSelected ? AppColors.navy : AppColors.surface,
-          side: const BorderSide(color: AppColors.border),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(10),
+      padding: const EdgeInsets.fromLTRB(20, 4, 12, 0),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              _filterText(),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                color: AppColors.textPrimary,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
           ),
-        ),
-        child: Text(
-          filter,
-          style: const TextStyle(fontWeight: FontWeight.w600),
-        ),
+          IconButton(
+            onPressed: _openFilter,
+            tooltip: 'Filter',
+            icon: const Icon(Icons.filter_list, color: AppColors.textPrimary),
+          ),
+        ],
       ),
     );
   }

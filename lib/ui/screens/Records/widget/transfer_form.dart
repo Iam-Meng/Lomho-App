@@ -146,7 +146,7 @@ class TransferFormState extends State<TransferForm> {
     if (accountService.getAll().isEmpty) {
       return const Center(
         child: Text(
-          'Create an account first, in Settings',
+          'Create an account first',
           style: TextStyle(color: AppColors.textSecondary),
         ),
       );

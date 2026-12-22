@@ -10,12 +10,14 @@ class DropdownBox<T> extends StatelessWidget {
     super.key,
     required this.value,
     required this.options,
+    this.icons = const {},
     required this.onChanged,
     this.validator,
   });
 
   final T? value; // null shows "Select"
   final Map<T, String> options; // each value and the text to show for it
+  final Map<T, IconData> icons; // empty when the list has no icons
   final ValueChanged<T?> onChanged;
   final String? Function(T?)? validator;
 
@@ -29,7 +31,10 @@ class DropdownBox<T> extends StatelessWidget {
         validator: validator,
         selectOnly: true, // the user can only choose, not type
         expandedInsets: EdgeInsets.zero, // the box fills the space
-        decorationBuilder: (context, controller) => boxDecoration('Select'),
+        decorationBuilder: (context, controller) => boxDecoration('Select')
+            .copyWith(
+              prefixIcon: icons[value] == null ? null : Icon(icons[value]),
+            ),
         menuStyle: MenuStyle(
           backgroundColor: const WidgetStatePropertyAll(AppColors.surface),
           // The list can never be wider than the box
@@ -42,6 +47,7 @@ class DropdownBox<T> extends StatelessWidget {
             DropdownMenuEntry(
               value: option,
               label: options[option]!,
+              leadingIcon: icons[option] == null ? null : Icon(icons[option]),
               labelWidget: Text(
                 options[option]!,
                 maxLines: 1,

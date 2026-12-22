@@ -10,3 +10,25 @@ void showErrorMessage(BuildContext context, String message) {
     ),
   );
 }
+
+/// The red text under a box that has a mistake.
+class ErrorText extends StatelessWidget {
+  const ErrorText(this.message, {super.key, this.left = 2});
+
+  final String message;
+  final double left; // the space before the text
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.only(top: 4, left: left),
+      child: Text(
+        message,
+        style: TextStyle(
+          color: Theme.of(context).colorScheme.error,
+          fontSize: 12,
+        ),
+      ),
+    );
+  }
+}

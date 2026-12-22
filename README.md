@@ -5,7 +5,7 @@
 <h1 align="center">Lomho</h1>
 
 <p align="center">
-  A money tracker for people who live in <b>dollars and riels</b>, with spend-less challenges that reward you with medals.
+  A money tracker for people who live in <b>dollars and riels</b>, with challenges that help you spend less and save more.
 </p>
 
 <p align="center">
@@ -18,35 +18,29 @@
 
 **Lomho** helps students, young workers, and anyone who wants to manage their own money. Record what comes in and goes out, keep several accounts, see where your money went, and challenge yourself to spend less.
 
-Most people in Cambodia hold both US dollars and Cambodian riels. In Lomho, **every account has two pockets, one for \$ and one for ៛**. You pay in whichever you have, and Lomho adds it all up using an exchange rate you control (default **\$1 = ៛4,100**).
+Most people in Cambodia hold both US dollars and Cambodian riels. In Lomho, **every account has two pockets, one for \$ and one for ៛**. You pay in whichever you have, and Lomho adds it all up using a fixed exchange rate (**\$1 = ៛4,100**).
 
 ## Features
 
-- **Income and expense records** with predefined and custom categories, notes, and dates
-- **Transfers** between accounts that never count as income or spending
-- **Multiple accounts** (Cash, Bank, Savings) with a balance for each currency
-- **Savings goals** on Savings accounts, with progress shown as a percentage
-- **Spend-less challenges**: set a limit for one category and a time period, and earn a medal at the end
-- **Reports** on spending by category, compared with last month, and by time of day
-- **Hide amounts**, light and dark mode, and a profile you can change in Settings
-
-### How the challenge medals work
-
-You choose a limit for one category. The less you spend, the better the medal.
-
-| Share of the limit spent | Result |
-| --- | --- |
-| 0% to 25% | Gold |
-| over 25% to 50% | Silver |
-| over 50% to 75% | Bronze |
-| over 75% to 100% | Finished, no medal |
-| over 100% | Failed |
+- **Income and expense records** with predefined categories, notes, dates and a calculator
+- **Records history** by month, with a filter for type, category, account and currency
+- **Transfers** between accounts, or between \$ and ៛, that never count as income or spending
+- **Multiple accounts** (Cash, Bank Account, Saving) with a balance for each currency
+- **Saving Budget challenge**: a spending limit for one category until an end date
+- **Saving Goal challenge**: an amount to reach in a Saving account until an end date
+- **Settings**: your name, default currency, and delete all data
+- **Hide amounts** on Home
+- **Works offline**: all data stays in the phone's own storage
 
 ### Money rules
 
-- Money is stored as a **whole number** (cents for dollars, riels for riels), so there are no rounding errors.
-- Each record keeps the **exchange rate of the day it was saved**, so changing the rate later does not change old totals. For example, a ៛41,000 expense counts as \$10 in a dollar challenge.
-- An expense can never be bigger than the money in that currency's pocket.
+- Money is stored as a **whole number** (cents for dollars, riels for riels), so there are no rounding errors when adding.
+- When money is converted, it is rounded down, so a transfer never creates extra money.
+- An expense or a transfer can never be bigger than the money in that currency's pocket.
+
+### Saving data
+
+`StorageService` writes all accounts, records and challenges as one JSON text with the `shared_preferences` package, after every change. It reads the text back when the app starts.
 
 ## Use case diagram
 
@@ -56,33 +50,21 @@ You choose a limit for one category. The less you spend, the better the medal.
 
 ```text
 lib/
-├── model/        The things in the app
-│   ├── currency.dart       Currency (usd, riel) and the default rate
-│   ├── money.dart          Money (amount + currency)
-│   ├── account.dart        Account, AccountType
-│   ├── savings_goal.dart   SavingsGoal
-│   ├── category.dart       Category and the predefined categories
-│   ├── money_record.dart   MoneyRecord, RecordType
-│   ├── challenge.dart      Challenge, ChallengeStatus, Medal
-│   └── user_settings.dart  UserSettings
-├── service/      What the app can do (business rules)
-│   ├── storage_service.dart    Holds all of the user's data
-│   ├── account_service.dart
-│   ├── record_service.dart
-│   ├── challenge_service.dart
-│   ├── report_service.dart
-│   └── settings_service.dart
-├── utils/        Money and date formatting
-└── ui/           Screens, widgets and theme
-test/             Tests for the service operations
-assets/           Logo and images
+├── model/        The things in the app (Account, MoneyRecord, Challenge, SavingGoal, Calculator...)
+├── service/      What the app can do (business rules), and saving on the phone
+└── ui/
+    ├── screens/  One folder for each part of the app
+    ├── widgets/  Small widgets used by many screens
+    └── theme/    Colors
+test/             Tests for the services and the screens
+assets/           Logo, images and fonts
 ```
 
 The app follows three layers:
 
 - **Model** holds the data and its own small rules (for example, an account never goes below 0).
 - **Service** holds the business operations and checks every rule before changing anything. Wrong input throws an `ArgumentError`. A state that does not allow the action (not enough money, a duplicate) throws a `StateError`. When a rule fails, nothing is saved.
-- **UI** shows the data and calls the services. It holds no business rules.
+- **UI** shows the data and calls the services. It also checks what the user types, to show an error under the right box.
 
 The record class is called `MoneyRecord` because Dart 3 already has a built-in type named `Record`.
 
@@ -113,8 +95,8 @@ flutter test
 This project is built in milestones for the Mobile Development course.
 
 - [x] **Milestone 1:** business analysis, functional requirements, use case diagram
-- [ ] **Milestone 2:** model, services and tests *(in progress)*
-- [ ] **Milestone 3:** user interface *(in progress, Home screen first)*
+- [x] **Milestone 2:** model, services and tests
+- [x] **Milestone 3:** user interface
 
 ## Credits
 

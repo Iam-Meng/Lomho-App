@@ -6,6 +6,7 @@ import '../../../service/app_services.dart';
 import '../../../service/setting_service.dart';
 import '../../theme/app_colors.dart';
 import '../../widgets/button_pair.dart';
+import '../../widgets/confirm_dialog.dart';
 import '../../widgets/currency_selector.dart';
 import '../../widgets/dropdown_box.dart';
 import '../../widgets/error_message.dart';
@@ -94,6 +95,16 @@ class _AccountFormScreenState extends State<AccountFormScreen> {
     return null;
   }
 
+  String? _validateType(AccountType? type) {
+    if (type == null) return 'Account type is required';
+    if (type != AccountType.saving &&
+        _isEditing &&
+        goalService.hasGoal(widget.accountId!)) {
+      return 'This account has a goal, so it must stay Saving';
+    }
+    return null;
+  }
+
   void _save() {
     final bool isValid = _formKey.currentState!.validate();
     setState(() {
@@ -130,30 +141,12 @@ class _AccountFormScreenState extends State<AccountFormScreen> {
 
   // Asks the user first, then deletes the account.
   Future<void> _delete() async {
-    final bool? confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Confirmation'),
-        content: const Text(
-          'Are you sure you want to delete this account and its balance? '
-          'This cannot be undone.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Back'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            style: TextButton.styleFrom(foregroundColor: AppColors.expense),
-            child: const Text('Confirm'),
-          ),
-        ],
-      ),
+    final bool confirmed = await showConfirmDialog(
+      context,
+      'Are you sure you want to delete this account and its balance? '
+      'This cannot be undone.',
     );
-
-    // confirmed is null when the user taps outside the pop-up
-    if (confirmed != true || !mounted) return;
+    if (!confirmed || !mounted) return;
 
     try {
       accountService.deleteAccount(widget.accountId!);
@@ -223,8 +216,7 @@ class _AccountFormScreenState extends State<AccountFormScreen> {
                     for (final type in AccountType.values) type: type.label,
                   },
                   onChanged: (value) => _type = value,
-                  validator: (value) =>
-                      value == null ? 'Account type is required' : null,
+                  validator: _validateType,
                 ),
                 const SizedBox(height: 16),
                 const FieldLabel('Default and Currency'),

@@ -8,28 +8,20 @@ import 'ui/screens/Settings/settings_screen.dart';
 import 'ui/screens/Settings/edit_profile_screen.dart';
 import 'ui/screens/Accounts/account_screen.dart';
 import 'ui/screens/Accounts/account_form_screen.dart';
-import 'ui/screens/navigation_placeholder_screen.dart';
+import 'ui/screens/Challenges/challenge_screen.dart';
+import 'ui/screens/Challenges/create_challenge_screen.dart';
 
 final router = GoRouter(
   initialLocation: '/',
   routes: [
     GoRoute(path: '/', builder: (c, s) => const WelcomeScreen()),
     GoRoute(path: '/home', builder: (c, s) => const HomeScreen()),
-    GoRoute(
-      path: '/analysis',
-      builder: (c, s) => const NavigationPlaceholderScreen(
-        title: 'Analysis',
-        selectedIndex: 1,
-      ),
-    ),
     GoRoute(path: '/add-record', builder: (c, s) => const AddRecord()),
     GoRoute(path: '/records', builder: (c, s) => const RecordScreen()),
+    GoRoute(path: '/challenges', builder: (c, s) => const ChallengeScreen()),
     GoRoute(
-      path: '/challenge',
-      builder: (c, s) => const NavigationPlaceholderScreen(
-        title: 'Challenge',
-        selectedIndex: 4,
-      ),
+      path: '/create-challenge',
+      builder: (c, s) => const CreateChallengeScreen(),
     ),
     GoRoute(path: '/settings', builder: (c, s) => const SettingsScreen()),
     GoRoute(
@@ -44,14 +36,6 @@ final router = GoRouter(
     GoRoute(
       path: '/edit-account/:id',
       builder: (c, s) => AccountFormScreen(accountId: s.pathParameters['id']),
-    ),
-    // TODO: Replace with the real screen when it is built
-    GoRoute(
-      path: '/add-category',
-      builder: (c, s) => const NavigationPlaceholderScreen(
-        title: 'Add New Category',
-        selectedIndex: 0,
-      ),
     ),
   ],
 );

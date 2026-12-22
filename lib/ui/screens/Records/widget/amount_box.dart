@@ -1,0 +1,68 @@
+import 'package:flutter/material.dart';
+
+import '../../../theme/app_colors.dart';
+import '../../../widgets/error_message.dart';
+
+/// Shows the amount from the calculator, with its error below.
+/// Used by Expense and Income.
+class AmountBox extends StatelessWidget {
+  const AmountBox({
+    super.key,
+    required this.text,
+    required this.error,
+    required this.onDeleteDigit,
+  });
+
+  final String text; // for example USD 12.50, empty shows "Enter Amount"
+  final String? error; // null means no error
+  final VoidCallback onDeleteDigit;
+
+  @override
+  Widget build(BuildContext context) {
+    final Color errorColor = Theme.of(context).colorScheme.error;
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
+      child: Column(
+        children: [
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(vertical: 13, horizontal: 8),
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              border: Border.all(
+                color: error == null ? AppColors.border : errorColor,
+              ),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    text.isEmpty ? 'Enter Amount' : text,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: text.isEmpty
+                          ? AppColors.textSecondary
+                          : AppColors.textPrimary,
+                      fontSize: text.isEmpty ? 17 : 22,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+                IconButton(
+                  tooltip: 'Delete last digit',
+                  onPressed: onDeleteDigit,
+                  icon: const Icon(Icons.backspace_outlined),
+                  color: AppColors.textSecondary,
+                  visualDensity: VisualDensity.compact,
+                ),
+              ],
+            ),
+          ),
+          if (error != null) ErrorText(error!),
+        ],
+      ),
+    );
+  }
+}
