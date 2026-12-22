@@ -5,6 +5,7 @@ import 'package:lomho_app/model/account.dart';
 import 'package:lomho_app/model/currency.dart';
 import 'package:lomho_app/router.dart';
 import 'package:lomho_app/service/app_services.dart';
+import 'package:lomho_app/ui/screens/Accounts/transfer_screen.dart';
 import 'package:lomho_app/ui/widgets/dropdown_box.dart';
 import 'package:lomho_app/ui/widgets/money_field.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -29,6 +30,26 @@ void main() {
     // The word inside a box does not take the tap, the box does.
     await tester.tap(find.text(text).last, warnIfMissed: false);
     await tester.pumpAndSettle();
+  }
+
+  // No button opens Transfer now, so the test opens the screen itself.
+  Future<void> openTransfer(WidgetTester tester) async {
+    final screen = tester.element(find.text('Manage Bank Account'));
+    Navigator.of(screen).push(
+      MaterialPageRoute<void>(builder: (context) => const TransferScreen()),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  void expectBalance(String name, {required int usd, required int khr}) {
+    for (final account in accountService.getAll()) {
+      if (account.name == name) {
+        expect(account.balanceOf(Currency.usd), usd);
+        expect(account.balanceOf(Currency.khr), khr);
+        return;
+      }
+    }
+    fail('No account called $name');
   }
 
   testWidgets('A1 create shows errors, then adds the account', (tester) async {
@@ -94,10 +115,7 @@ void main() {
 
   testWidgets('A3 transfer', (tester) async {
     await openAccounts(tester);
-    await tapText(tester, 'Transfer');
-    expect(find.text('Create an account first'), findsOneWidget);
-    final screen = tester.element(find.text('Transfer'));
-    ScaffoldMessenger.of(screen).clearSnackBars();
+    expect(find.text('Transfer'), findsNothing); // the button is gone
     accountService.createAccount(
       'Cash',
       openingBalance: {Currency.usd: 1000},
@@ -106,7 +124,7 @@ void main() {
     accountService.createAccount('ABA');
     await tester.pumpAndSettle();
 
-    await tapText(tester, 'Transfer');
+    await openTransfer(tester);
     await tapText(tester, 'Save');
     expect(find.text('Choose an account'), findsOneWidget);
     expect(find.text('Amount is required'), findsOneWidget);
@@ -142,8 +160,9 @@ void main() {
     await tester.pump(const Duration(milliseconds: 50));
     expect(find.text('Not enough balance'), findsNothing);
     await tester.pumpAndSettle();
-    expect(find.text('\$7.50  |  ៛0'), findsOneWidget);
-    expect(find.text('\$2.50  |  ៛0'), findsOneWidget);
+    expect(find.byType(TransferScreen), findsNothing);
+    expectBalance('ABA', usd: 750, khr: 0);
+    expectBalance('Cash', usd: 250, khr: 0);
   });
 
   testWidgets('A4 create starts with the default currency', (tester) async {
@@ -184,7 +203,7 @@ void main() {
     accountService.createAccount('ABA');
     await openAccounts(tester);
     expect(find.text('\$2000.00  |  ៛1,000,000'), findsOneWidget);
-    await tapText(tester, 'Transfer');
+    await openTransfer(tester);
     final amountBox = find.byType(TextFormField);
     String amount() => tester.widget<TextFormField>(amountBox).controller!.text;
 
@@ -221,8 +240,8 @@ void main() {
     await tapText(tester, 'Select');
     await tapText(tester, 'ABA');
     await tapText(tester, 'Save');
-    expect(find.text('\$2000.00  |  ៛750,000'), findsOneWidget);
-    expect(find.text('\$0.00  |  ៛250,000'), findsOneWidget);
+    expectBalance('Cash', usd: 200000, khr: 750000);
+    expectBalance('ABA', usd: 0, khr: 250000);
   });
 
   testWidgets('A8 change USD to KHR inside one account', (tester) async {
@@ -232,7 +251,7 @@ void main() {
       isDefault: true,
     );
     await openAccounts(tester);
-    await tapText(tester, 'Transfer');
+    await openTransfer(tester);
     await tester.tap(find.byType(DropdownBox<Account>).last);
     await tester.pumpAndSettle();
     await tapText(tester, 'ABA');
@@ -244,7 +263,7 @@ void main() {
     expect(find.text('Choose a different account or currency'), findsNothing);
     expect(find.text('៛41,000'), findsOneWidget);
     await tapText(tester, 'Save');
-    expect(find.text('\$40.00  |  ៛41,000'), findsOneWidget);
+    expectBalance('ABA', usd: 4000, khr: 41000);
   });
 
   testWidgets('A9 the balance is checked while typing', (tester) async {
@@ -255,7 +274,7 @@ void main() {
     );
     accountService.createAccount('Cash');
     await openAccounts(tester);
-    await tapText(tester, 'Transfer');
+    await openTransfer(tester);
     final error = find.text('Not enough balance');
     final amountBox = find.byType(TextFormField);
 

@@ -8,7 +8,6 @@ import 'ui/screens/Settings/settings_screen.dart';
 import 'ui/screens/Settings/edit_profile_screen.dart';
 import 'ui/screens/Accounts/account_screen.dart';
 import 'ui/screens/Accounts/account_form_screen.dart';
-import 'ui/screens/Accounts/transfer_screen.dart';
 import 'ui/screens/navigation_placeholder_screen.dart';
 
 final router = GoRouter(
@@ -46,7 +45,6 @@ final router = GoRouter(
       path: '/edit-account/:id',
       builder: (c, s) => AccountFormScreen(accountId: s.pathParameters['id']),
     ),
-    GoRoute(path: '/transfer', builder: (c, s) => const TransferScreen()),
     // TODO: Replace with the real screen when it is built
     GoRoute(
       path: '/add-category',

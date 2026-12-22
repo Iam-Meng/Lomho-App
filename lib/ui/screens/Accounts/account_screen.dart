@@ -3,8 +3,6 @@ import 'package:go_router/go_router.dart';
 
 import '../../../service/app_services.dart';
 import '../../theme/app_colors.dart';
-import '../../widgets/button_pair.dart';
-import '../../widgets/error_message.dart';
 import 'widget/account_card.dart';
 
 /// Manage Bank Account: the list of all accounts.
@@ -21,14 +19,6 @@ class _AccountScreenState extends State<AccountScreen> {
     await context.push(path);
     if (!mounted) return;
     setState(() {});
-  }
-
-  void _openTransfer() {
-    if (accountService.getAll().isEmpty) {
-      showErrorMessage(context, 'Create an account first');
-      return;
-    }
-    _open('/transfer');
   }
 
   @override
@@ -67,11 +57,12 @@ class _AccountScreenState extends State<AccountScreen> {
             ),
             Padding(
               padding: const EdgeInsets.all(20),
-              child: ButtonPair(
-                leftLabel: 'Transfer',
-                onLeft: _openTransfer,
-                rightLabel: 'Create',
-                onRight: () => _open('/create-account'),
+              child: FilledButton(
+                onPressed: () => _open('/create-account'),
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size.fromHeight(52),
+                ),
+                child: const Text('Create'),
               ),
             ),
           ],
