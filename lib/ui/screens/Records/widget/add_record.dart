@@ -16,6 +16,8 @@ class AddRecord extends StatefulWidget {
 class _AddRecordState extends State<AddRecord> {
   _RecordKind _kind = _RecordKind.expense;
   String _amount = '';
+  static const int _maxWholeDigits = 10;
+  static const int _maxDecimalDigits = 2;
   String _currency = 'USD';
   double? _storedValue;
   String? _pendingOperator;
@@ -90,14 +92,23 @@ class _AddRecordState extends State<AddRecord> {
         final value = double.tryParse(_amount);
         if (value == null) return;
 
-        if (_pendingOperator != null && !_replaceAmountOnNextDigit) {
-          final result = _calculate(_storedValue!, _pendingOperator!, value);
+        final pendingOperator = _pendingOperator;
+        final storedValue = _storedValue;
+        if (pendingOperator != null &&
+            storedValue != null &&
+            !_replaceAmountOnNextDigit) {
+          final result = _calculate(storedValue, pendingOperator, value);
           if (result == null) {
             errorMessage = 'Cannot divide by zero';
             return;
           }
-          _amount = _formatCalculationResult(result);
-          _storedValue = result;
+          final formattedResult = _formatCalculationResult(result);
+          if (formattedResult == null) {
+            errorMessage = 'Amount is too long';
+            return;
+          }
+          _amount = formattedResult;
+          _storedValue = double.parse(formattedResult);
         } else {
           _storedValue = value;
         }
@@ -120,7 +131,12 @@ class _AddRecordState extends State<AddRecord> {
           errorMessage = 'Cannot divide by zero';
           return;
         }
-        _amount = _formatCalculationResult(result);
+        final formattedResult = _formatCalculationResult(result);
+        if (formattedResult == null) {
+          errorMessage = 'Amount is too long';
+          return;
+        }
+        _amount = formattedResult;
         _storedValue = null;
         _pendingOperator = null;
         _replaceAmountOnNextDigit = true;
@@ -130,16 +146,25 @@ class _AddRecordState extends State<AddRecord> {
       if (key == '.') {
         if (_currency == 'USD') {
           if (_replaceAmountOnNextDigit) {
-            _amount = '0.';
-            _replaceAmountOnNextDigit = false;
+            const nextAmount = '0.';
+            if (_isAmountWithinLimit(nextAmount)) {
+              _amount = '0.';
+              _replaceAmountOnNextDigit = false;
+            }
           } else if (!_amount.contains('.')) {
-            _amount = _amount.isEmpty ? '0.' : '$_amount.';
+            final nextAmount = switch (_amount) {
+              '' => '0.',
+              '-' => '-0.',
+              _ => '$_amount.',
+            };
+            if (_isAmountWithinLimit(nextAmount)) _amount = nextAmount;
           }
         }
         return;
       }
 
       if (_replaceAmountOnNextDigit) {
+        if (!_isAmountWithinLimit(key)) return;
         _amount = key;
         _replaceAmountOnNextDigit = false;
         return;
@@ -147,10 +172,12 @@ class _AddRecordState extends State<AddRecord> {
 
       if (_amount.contains('.')) {
         final decimalLength = _amount.length - _amount.indexOf('.') - 1;
-        if (decimalLength >= 2) return;
+        if (decimalLength >= _maxDecimalDigits) return;
       }
       // replace a lone leading 0 so we never get "05" or "00"
-      _amount = _amount == '0' ? key : '$_amount$key';
+      final nextAmount = _amount == '0' ? key : '$_amount$key';
+      if (!_isAmountWithinLimit(nextAmount)) return;
+      _amount = nextAmount;
     });
 
     if (errorMessage != null) {
@@ -169,9 +196,29 @@ class _AddRecordState extends State<AddRecord> {
     };
   }
 
-  String _formatCalculationResult(double result) {
-    if (_currency == 'KHR') return result.round().toString();
-    return result.toStringAsFixed(2).replaceFirst(RegExp(r'\.?0+$'), '');
+  String? _formatCalculationResult(double result) {
+    if (!result.isFinite || result.abs() >= 10000000000) return null;
+
+    final formatted = _currency == 'KHR'
+        ? result.round().toString()
+        : result.toStringAsFixed(2).replaceFirst(RegExp(r'\.?0+$'), '');
+    final normalized = formatted == '-0' ? '0' : formatted;
+    return _isAmountWithinLimit(normalized) ? normalized : null;
+  }
+
+  bool _isAmountWithinLimit(String amount) {
+    final unsignedAmount = amount.startsWith('-')
+        ? amount.substring(1)
+        : amount;
+    final decimalIndex = unsignedAmount.indexOf('.');
+    final wholeDigits = decimalIndex == -1
+        ? unsignedAmount.length
+        : decimalIndex;
+    final decimalDigits = decimalIndex == -1
+        ? 0
+        : unsignedAmount.length - decimalIndex - 1;
+
+    return wholeDigits <= _maxWholeDigits && decimalDigits <= _maxDecimalDigits;
   }
 
   // Shows Riel with commas: 100000 becomes 100,000

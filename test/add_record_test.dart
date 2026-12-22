@@ -11,20 +11,8 @@ void main() {
   testWidgets('calculator keys calculate and display backspace deletes', (
     tester,
   ) async {
-    await tester.pumpWidget(const MaterialApp(home: AddRecord()));
-    await tester.pumpAndSettle();
-
-    Future<void> tapKey(String key) async {
-      await tester.tap(find.text(key).last);
-      await tester.pumpAndSettle();
-    }
-
-    await tapKey('2');
-    await tapKey('+');
-    await tapKey('3');
-    await tapKey('.');
-    await tapKey('5');
-    await tapKey('=');
+    await _pumpAddRecord(tester);
+    await _tapKeys(tester, ['2', '+', '3', '.', '5', '=']);
 
     expect(find.text('USD 5.5'), findsOneWidget);
 
@@ -35,4 +23,98 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('USD 5.'), findsOneWidget);
   });
+
+  testWidgets('all arithmetic operators handle decimal and chained values', (
+    tester,
+  ) async {
+    const calculations = [
+      ['8', '+', '2', '=', 'USD 10'],
+      ['8', '-', '2', '=', 'USD 6'],
+      ['8', '*', '2', '=', 'USD 16'],
+      ['8', '/', '2', '=', 'USD 4'],
+      ['1', '/', '3', '*', '3', '=', 'USD 0.99'],
+    ];
+
+    for (final calculation in calculations) {
+      await tester.pumpWidget(const SizedBox.shrink());
+      await _pumpAddRecord(tester);
+      await _tapKeys(tester, calculation.take(calculation.length - 1));
+      expect(find.text(calculation.last), findsOneWidget);
+    }
+  });
+
+  testWidgets('USD allows 10 whole digits and 2 decimal digits', (
+    tester,
+  ) async {
+    await _pumpAddRecord(tester);
+    await _tapKeys(tester, [...List.filled(10, '9'), '1', '.', '1', '2', '3']);
+
+    expect(find.text('USD 9999999999.12'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await _pumpAddRecord(tester);
+    await _tapKeys(tester, ['1', '.', '2', '3', '.', '4']);
+
+    expect(find.text('USD 1.23'), findsOneWidget);
+  });
+
+  testWidgets('KHR ignores decimal and limits whole amount to 10 digits', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({'default_currency': 'khr'});
+    await _pumpAddRecord(tester);
+    await _tapKeys(tester, [
+      '1',
+      '.',
+      '2',
+      '3',
+      '4',
+      '5',
+      '6',
+      '7',
+      '8',
+      '9',
+      '0',
+      '1',
+    ]);
+
+    expect(find.text('KHR 1,234,567,890'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await _pumpAddRecord(tester);
+    await _tapKeys(tester, ['5', '/', '2', '=']);
+    expect(find.text('KHR 3'), findsOneWidget);
+  });
+
+  testWidgets('division by zero and overlong results show errors', (
+    tester,
+  ) async {
+    await _pumpAddRecord(tester);
+    await _tapKeys(tester, ['6', '/', '0', '=']);
+    expect(find.text('Cannot divide by zero'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await _pumpAddRecord(tester);
+    await _tapKeys(tester, [...List.filled(10, '9'), '+', '1', '=']);
+    expect(find.text('USD 1'), findsOneWidget);
+    expect(find.text('Amount is too long'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await _pumpAddRecord(tester);
+    await _tapKeys(tester, ['1', '-', ...List.filled(10, '9'), '=']);
+    expect(find.text('USD -9999999998'), findsOneWidget);
+    expect(find.text('Amount is too long'), findsNothing);
+  });
+}
+
+Future<void> _pumpAddRecord(WidgetTester tester) async {
+  await tester.pumpWidget(const MaterialApp(home: AddRecord()));
+  await tester.pumpAndSettle();
+}
+
+Future<void> _tapKeys(WidgetTester tester, Iterable<String> keys) async {
+  for (final key in keys) {
+    await tester.tap(find.text(key).last);
+    await tester.pumpAndSettle();
+  }
 }
