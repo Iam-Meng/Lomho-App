@@ -12,6 +12,18 @@ class LomhoApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         scaffoldBackgroundColor: AppColors.surface,
+        // App colors used by Flutter's built-in widgets (date/time pickers, dialogs...)
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: AppColors.navy,
+          primary: AppColors.navy, // selected day, OK / Cancel buttons
+          surface: AppColors.surface, // white text background
+          surfaceContainerHigh: AppColors.surface, // white dialog background
+          surfaceContainerHighest: AppColors.background, // hour / minute boxes
+          primaryContainer: AppColors.border, // selected hour / minute box
+          onPrimaryContainer: AppColors.navy, // text in that box
+          tertiaryContainer: AppColors.navy, // selected AM / PM
+          onTertiaryContainer: Colors.white, // text on selected AM / PM
+        ),
         appBarTheme: const AppBarTheme(
           backgroundColor: AppColors.surface,
           foregroundColor: AppColors.navy,

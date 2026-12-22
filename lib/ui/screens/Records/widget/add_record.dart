@@ -15,6 +15,42 @@ class _AddRecordState extends State<AddRecord> {
   _RecordKind _kind = _RecordKind.expense;
   String _amount = '';
   String _currency = 'USD';
+  // The date and time of the record. Both start at "right now".
+  DateTime _date = DateTime.now();
+  TimeOfDay _time = TimeOfDay.now();
+
+  // Opens a calendar so the user can choose a day.
+  Future<void> _pickDate() async {
+    DateTime? picked = await showDatePicker(
+      context: context,
+      initialDate: _date,
+      firstDate: DateTime(2020), // earliest year the user can pick
+      lastDate: DateTime(2030, 12, 31), // latest day the user can pick
+    );
+
+    // picked is null when the user presses Cancel
+    if (picked != null) {
+      setState(() {
+        _date = picked;
+      });
+    }
+  }
+
+  // Opens a box where the user types the hour and minute.
+  Future<void> _pickTime() async {
+    TimeOfDay? picked = await showTimePicker(
+      context: context,
+      initialTime: _time,
+      initialEntryMode:
+          TimePickerEntryMode.inputOnly, // type the time, no clock
+    );
+
+    if (picked != null) {
+      setState(() {
+        _time = picked;
+      });
+    }
+  }
 
   void _pressKey(String key) {
     setState(() {
@@ -43,6 +79,17 @@ class _AddRecordState extends State<AddRecord> {
 
   @override
   Widget build(BuildContext context) {
+    // Same look as the Account / Currency / Category boxes
+    final ButtonStyle pickerStyle = OutlinedButton.styleFrom(
+      minimumSize: const Size.fromHeight(44),
+      backgroundColor: AppColors.surface,
+      foregroundColor: AppColors.textPrimary, // text color
+      iconColor: AppColors.textSecondary, // icon color, same grey as the arrows
+      side: const BorderSide(color: AppColors.border),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+      textStyle: const TextStyle(fontSize: 13),
+    );
+
     return Scaffold(
       body: SafeArea(
         child: Column(
@@ -71,7 +118,41 @@ class _AddRecordState extends State<AddRecord> {
                         ),
                       ],
                     ),
-                    const SizedBox(height: 18),
+                    const SizedBox(height: 12),
+                    // Date and time buttons
+                    Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            onPressed: _pickDate,
+                            style: pickerStyle,
+                            icon: const Icon(
+                              Icons.calendar_today,
+                              size: 18,
+                              color: Colors.black,
+                            ),
+                            label: Text(
+                              '${_date.day}/${_date.month}/${_date.year}',
+                              style: TextStyle(color: Colors.black),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            onPressed: _pickTime,
+                            style: pickerStyle,
+                            icon: const Icon(
+                              Icons.access_time,
+                              size: 18,
+                              color: Colors.black,
+                            ),
+                            label: Text(_time.format(context)),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
                     TextField(
                       minLines: 3,
                       maxLines: 3,

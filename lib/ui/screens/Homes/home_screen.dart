@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:intl/intl.dart';
 
 import '../../../service/setting_service.dart';
 import 'widget/home_navigation.dart';
@@ -33,6 +34,23 @@ class _HomeScreenState extends State<HomeScreen> {
   String _initials = '';
   bool _isDarkMode = false;
   bool _isUSD = true;
+  // The month shown between the < and > buttons.
+  DateTime _month = DateTime.now();
+
+  // The filter the user chose. TODO: use it on the records list later.
+  String _filter = 'All';
+
+  void _previousMonth() {
+    setState(() {
+      _month = DateTime(_month.year, _month.month - 1);
+    });
+  }
+
+  void _nextMonth() {
+    setState(() {
+      _month = DateTime(_month.year, _month.month + 1);
+    });
+  }
 
   @override
   void initState() {
@@ -84,7 +102,7 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
         actions: [
           IconButton(
-            constraints: const BoxConstraints.tightFor(width: 40, height: 40),
+            constraints: const BoxConstraints.tightFor(width: 36, height: 36),
             icon: Icon(
               _isDarkMode
                   ? Icons.light_mode_outlined
@@ -92,6 +110,8 @@ class _HomeScreenState extends State<HomeScreen> {
               size: 24,
             ),
             style: IconButton.styleFrom(
+              padding: EdgeInsets
+                  .zero, // no extra space, so the icon sits in the center
               side: const BorderSide(color: Colors.black, width: 1),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(12),
@@ -104,10 +124,12 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
           SizedBox(width: 8),
           IconButton(
-            constraints: const BoxConstraints.tightFor(width: 40, height: 40),
+            constraints: const BoxConstraints.tightFor(width: 36, height: 36),
             icon: const Icon(Icons.settings_outlined, size: 24),
             tooltip: 'Settings',
             style: IconButton.styleFrom(
+              padding: EdgeInsets
+                  .zero, // no extra space, so the icon sits in the center
               side: const BorderSide(color: Colors.black, width: 1),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(12),
@@ -115,7 +137,9 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
             onPressed: () {},
           ),
-          const SizedBox(width: 8),
+          const SizedBox(
+            width: 16,
+          ), // same as the left gap (AppBar titleSpacing = 16)
         ],
       ),
 
@@ -187,7 +211,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     Row(
                       children: [
                         Text(
-                          'Total Balance: ',
+                          'Total Balance ',
                           style: GoogleFonts.inter(
                             fontSize: 14,
                             fontWeight: FontWeight.w600,
@@ -286,7 +310,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     IconButton(
                       icon: const Icon(Icons.chevron_left_outlined),
                       tooltip: 'Previous',
-                      onPressed: () {},
+                      onPressed: _previousMonth,
                     ),
                     const SizedBox(width: 8),
                     Expanded(
@@ -305,7 +329,8 @@ class _HomeScreenState extends State<HomeScreen> {
                         ),
                         child: Center(
                           child: Text(
-                            'Month of Year', // TODO: Replace with actual filter value
+                            // Shows the month like "December 2026"
+                            DateFormat('MMMM yyyy').format(_month),
                             style: GoogleFonts.inter(
                               fontSize: 16,
                               fontWeight: FontWeight.w600,
@@ -315,10 +340,31 @@ class _HomeScreenState extends State<HomeScreen> {
                         ),
                       ),
                     ),
+                    const SizedBox(width: 8),
                     IconButton(
                       icon: const Icon(Icons.chevron_right_outlined),
                       tooltip: 'Next',
-                      onPressed: () {},
+                      onPressed: _nextMonth,
+                    ),
+                    // Filter button: shows a small menu when tapped
+                    PopupMenuButton<String>(
+                      icon: const Icon(Icons.filter_list),
+                      tooltip: 'Filter',
+                      initialValue: _filter, // highlights the current choice
+                      onSelected: (value) {
+                        setState(() {
+                          _filter = value;
+                        });
+                      },
+                      itemBuilder: (context) => const [
+                        PopupMenuItem(value: 'All', child: Text('All')),
+                        PopupMenuItem(value: 'Expense', child: Text('Expense')),
+                        PopupMenuItem(value: 'Income', child: Text('Income')),
+                        PopupMenuItem(
+                          value: 'Transfer',
+                          child: Text('Transfer'),
+                        ),
+                      ],
                     ),
                   ],
                 ),
