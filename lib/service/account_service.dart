@@ -1,5 +1,6 @@
 import '../model/account.dart';
 import '../model/currency.dart';
+import 'setting_service.dart';
 import 'storage_service.dart';
 
 class AccountService {
@@ -12,19 +13,83 @@ class AccountService {
   Account createAccount(
     String name, {
     Map<Currency, int> openingBalance = const {},
+    AccountType type = AccountType.bank,
+    Currency currency = Currency.usd,
+    bool isDefault = false,
   }) {
     final clean = _validName(name);
-    if (openingBalance.values.any((value) => value < 0)) {
-      throw ArgumentError('Opening balance cannot be negative');
-    }
+    _checkBalance(openingBalance);
     _checkNameFree(clean, exceptId: null);
     final account = Account(
       id: _storage.nextId(),
       name: clean,
       openingBalance: openingBalance,
+      type: type,
+      currency: currency,
     );
     _storage.accounts.add(account);
+    _setDefault(account, isDefault);
     return account;
+  }
+
+  /// Changes everything the user can edit on an account.
+  void updateAccount(
+    String id, {
+    required String name,
+    required Map<Currency, int> balance,
+    required AccountType type,
+    required Currency currency,
+    required bool isDefault,
+  }) {
+    final account = _storage.getAccount(id);
+    _checkBalance(balance);
+    renameAccount(id, name);
+    account.type = type;
+    account.currency = currency;
+    _setDefault(account, isDefault);
+    for (final money in balance.keys) {
+      // Adds only the difference between the new and the old balance
+      account.addAmount(money, balance[money]! - account.balanceOf(money));
+    }
+  }
+
+  /// Changes USD to KHR or KHR to USD, with the exchange rate of the app.
+  /// The USD amount is in cents: 100 is 1 dollar.
+  int convert(int amount, Currency from, Currency to) {
+    if (from == to) return amount;
+    if (from == Currency.usd) {
+      return amount * SettingsService.exchangeRate ~/ 100;
+    }
+    // ~/ rounds down, so a transfer never creates extra money
+    return amount * 100 ~/ SettingsService.exchangeRate;
+  }
+
+  /// Moves money to another account, or to the other currency of the
+  /// same account. amount is in the currency the money leaves in.
+  // shortcut: the balances change but no record is made, add one when the
+  // Records screen can show transfers.
+  void transfer({
+    required String fromId,
+    required String toId,
+    required Currency fromCurrency,
+    required Currency toCurrency,
+    required int amount,
+  }) {
+    final from = _storage.getAccount(fromId);
+    final to = _storage.getAccount(toId);
+    if (from == to && fromCurrency == toCurrency) {
+      throw StateError('Choose a different account or currency');
+    }
+    if (amount <= 0) {
+      throw ArgumentError('Amount must be greater than zero');
+    }
+    if (amount > from.balanceOf(fromCurrency)) {
+      throw StateError('Not enough balance');
+    }
+    final received = convert(amount, fromCurrency, toCurrency);
+    if (received == 0) throw StateError('Amount is too small');
+    from.addAmount(fromCurrency, -amount);
+    to.addAmount(toCurrency, received);
   }
 
   void renameAccount(String id, String newName) {
@@ -42,8 +107,26 @@ class AccountService {
     _storage.accounts.remove(account);
   }
 
+  void deleteAllAccounts() => _storage.accounts.clear();
+
   int getBalance(String id, Currency currency) =>
       _storage.getAccount(id).balanceOf(currency);
+
+  // Only one account can be the default one.
+  void _setDefault(Account account, bool isDefault) {
+    if (isDefault) {
+      for (final other in _storage.accounts) {
+        other.isDefault = false;
+      }
+    }
+    account.isDefault = isDefault;
+  }
+
+  void _checkBalance(Map<Currency, int> balance) {
+    for (final amount in balance.values) {
+      if (amount < 0) throw ArgumentError('Balance cannot be negative');
+    }
+  }
 
   String _validName(String name) {
     final clean = name.trim();
@@ -51,12 +134,19 @@ class AccountService {
     return clean;
   }
 
+  /// exceptId is the account we are editing: it can keep its own name.
+  bool isNameTaken(String name, {String? exceptId}) {
+    final clean = name.trim().toLowerCase();
+    for (final account in _storage.accounts) {
+      if (account.id != exceptId && account.name.toLowerCase() == clean) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   void _checkNameFree(String clean, {required String? exceptId}) {
-    final taken = _storage.accounts.any(
-      (account) =>
-          account.id != exceptId &&
-          account.name.toLowerCase() == clean.toLowerCase(),
-    );
+    final taken = isNameTaken(clean, exceptId: exceptId);
     if (taken) throw StateError('Account name already exists');
   }
 }

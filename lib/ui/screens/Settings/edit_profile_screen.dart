@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../service/setting_service.dart';
-import '../../theme/app_colors.dart';
+import '../../widgets/button_pair.dart';
 import '../../widgets/name_form.dart';
 
 class EditProfileScreen extends StatefulWidget {
@@ -75,30 +75,11 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                 onChanged: () => setState(() {}),
               ),
               const SizedBox(height: 24),
-              Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton(
-                      onPressed: () => Navigator.of(context).maybePop(),
-                      style: OutlinedButton.styleFrom(
-                        minimumSize: const Size.fromHeight(52),
-                        foregroundColor: AppColors.textPrimary,
-                        side: const BorderSide(color: AppColors.border),
-                      ),
-                      child: const Text('Discard'),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: FilledButton(
-                      onPressed: _save,
-                      style: FilledButton.styleFrom(
-                        minimumSize: const Size.fromHeight(52),
-                      ),
-                      child: const Text('Save'),
-                    ),
-                  ),
-                ],
+              ButtonPair(
+                leftLabel: 'Discard',
+                onLeft: () => Navigator.of(context).maybePop(),
+                rightLabel: 'Save',
+                onRight: _save,
               ),
             ],
           ),

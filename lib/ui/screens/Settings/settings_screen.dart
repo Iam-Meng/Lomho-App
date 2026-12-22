@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../model/currency.dart';
+import '../../../service/app_services.dart';
 import '../../../service/setting_service.dart';
 import '../../theme/app_colors.dart';
+import '../../widgets/currency_selector.dart';
 import 'widget/settings_tile.dart';
 
 class SettingsScreen extends StatefulWidget {
@@ -64,6 +66,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     if (confirmed != true) return;
 
     await SettingsService().deleteAllData();
+    accountService.deleteAllAccounts();
     if (!mounted) return;
     context.go('/');
   }
@@ -95,21 +98,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
             SettingsTile(
               icon: Icons.monetization_on_outlined,
               label: 'Default Currency',
-              trailing: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  _buildCurrencyButton(Currency.usd),
-                  const SizedBox(width: 6),
-                  _buildCurrencyButton(Currency.khr),
-                ],
+              trailing: CurrencySelector(
+                selected: _currency,
+                onChanged: _changeCurrency,
               ),
             ),
-            const SettingsTile(
+            SettingsTile(
               icon: Icons.lock_outline,
               label: 'Exchange Rate',
               trailing: Text(
-                '\$1 = ${SettingsService.exchangeRate}៛',
-                style: TextStyle(
+                '\$1 = ${Currency.khr.formatNumber(SettingsService.exchangeRate)}៛',
+                style: const TextStyle(
                   color: AppColors.textSecondary,
                   fontSize: 14,
                   fontWeight: FontWeight.w600,
@@ -131,23 +130,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ],
         ),
       ),
-    );
-  }
-
-  Widget _buildCurrencyButton(Currency currency) {
-    final bool selected = _currency == currency;
-
-    return OutlinedButton(
-      onPressed: () => _changeCurrency(currency),
-      style: OutlinedButton.styleFrom(
-        minimumSize: const Size(40, 40),
-        padding: EdgeInsets.zero,
-        backgroundColor: selected ? AppColors.navy : AppColors.surface,
-        foregroundColor: selected ? Colors.white : AppColors.textPrimary,
-        side: const BorderSide(color: AppColors.border),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-      ),
-      child: Text(currency.symbol),
     );
   }
 }

@@ -6,6 +6,9 @@ import 'ui/screens/Records/record_screen.dart';
 import 'ui/screens/Records/widget/add_record.dart';
 import 'ui/screens/Settings/settings_screen.dart';
 import 'ui/screens/Settings/edit_profile_screen.dart';
+import 'ui/screens/Accounts/account_screen.dart';
+import 'ui/screens/Accounts/account_form_screen.dart';
+import 'ui/screens/Accounts/transfer_screen.dart';
 import 'ui/screens/navigation_placeholder_screen.dart';
 
 final router = GoRouter(
@@ -34,14 +37,17 @@ final router = GoRouter(
       path: '/edit-profile',
       builder: (c, s) => const EditProfileScreen(),
     ),
-    // TODO: Replace with the real screens when they are built
+    GoRoute(path: '/accounts', builder: (c, s) => const AccountScreen()),
     GoRoute(
-      path: '/accounts',
-      builder: (c, s) => const NavigationPlaceholderScreen(
-        title: 'Manage Bank Account',
-        selectedIndex: 0,
-      ),
+      path: '/create-account',
+      builder: (c, s) => const AccountFormScreen(),
     ),
+    GoRoute(
+      path: '/edit-account/:id',
+      builder: (c, s) => AccountFormScreen(accountId: s.pathParameters['id']),
+    ),
+    GoRoute(path: '/transfer', builder: (c, s) => const TransferScreen()),
+    // TODO: Replace with the real screen when it is built
     GoRoute(
       path: '/add-category',
       builder: (c, s) => const NavigationPlaceholderScreen(

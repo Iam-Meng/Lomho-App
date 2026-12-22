@@ -94,6 +94,15 @@ class _AddRecordState extends State<AddRecord> {
     });
   }
 
+  // Shows Riel with commas: 100000 becomes 100,000
+  String _buildAmountText() {
+    final number = int.tryParse(_amount);
+    if (_currency == 'KHR' && number != null) {
+      return Currency.khr.formatNumber(number);
+    }
+    return _amount;
+  }
+
   @override
   Widget build(BuildContext context) {
     // Same look as the Account / Currency / Category boxes
@@ -206,7 +215,7 @@ class _AddRecordState extends State<AddRecord> {
                       child: Text(
                         _amount.isEmpty
                             ? 'Enter Amount'
-                            : '$_currency $_amount',
+                            : '$_currency ${_buildAmountText()}',
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           color: _amount.isEmpty

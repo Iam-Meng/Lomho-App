@@ -78,6 +78,127 @@ void main() {
     });
   });
 
+  group('AccountService: update, default and transfer', () {
+    late Account bank;
+
+    setUp(() {
+      bank = accounts.createAccount('ABA', isDefault: true);
+    });
+
+    void update({String name = 'Wallet', int usd = 500}) =>
+        accounts.updateAccount(
+          cash.id,
+          name: name,
+          balance: {Currency.usd: usd, Currency.khr: 0},
+          type: AccountType.cash,
+          currency: Currency.khr,
+          isDefault: true,
+        );
+
+    void transfer(
+      int amount, {
+      String? toId,
+      Currency from = Currency.usd,
+      Currency to = Currency.usd,
+    }) => accounts.transfer(
+      fromId: cash.id,
+      toId: toId ?? bank.id,
+      fromCurrency: from,
+      toCurrency: to,
+      amount: amount,
+    );
+
+    // Normal cases
+    test('T21 update changes every value', () {
+      update();
+      expect(cash.name, 'Wallet');
+      expect(cash.type, AccountType.cash);
+      expect(cash.currency, Currency.khr);
+      expect(usd(), 500);
+      expect(accounts.getBalance(cash.id, Currency.khr), 0);
+    });
+    // Special cases
+    test('T22 only one account is the default', () {
+      update();
+      expect(cash.isDefault, true);
+      expect(bank.isDefault, false);
+    });
+    // Special cases
+    test('T23 update sets the balance even when there are records', () {
+      spend(250);
+      update(usd: 500);
+      expect(usd(), 500);
+    });
+    // Invalid cases
+    test('T24 a wrong update changes nothing', () {
+      expect(() => update(name: 'aba'), throwsStateError);
+      expect(() => update(name: ' '), throwsArgumentError);
+      expect(() => update(usd: -1), throwsArgumentError);
+      expect(cash.name, 'Cash');
+      expect(usd(), 10000);
+      expect(bank.isDefault, true);
+    });
+    // Normal cases
+    test('T25 transfer updates both balances', () {
+      transfer(2500);
+      expect(usd(), 7500);
+      expect(accounts.getBalance(bank.id, Currency.usd), 2500);
+    });
+    // Special cases
+    test('T26 transfer of the whole balance is allowed', () {
+      transfer(10000);
+      expect(usd(), 0);
+    });
+    // Invalid cases
+    test('T27 a wrong transfer changes nothing', () {
+      expect(() => transfer(10001), throwsStateError);
+      expect(() => transfer(0), throwsArgumentError);
+      expect(() => transfer(100, toId: cash.id), throwsStateError);
+      expect(usd(), 10000);
+      expect(accounts.getBalance(bank.id, Currency.usd), 0);
+    });
+    // Normal cases
+    test('T32 transfer USD to KHR in another account', () {
+      transfer(1000, to: Currency.khr); // 10 dollars
+      expect(usd(), 9000);
+      expect(accounts.getBalance(bank.id, Currency.khr), 41000);
+      expect(accounts.getBalance(bank.id, Currency.usd), 0);
+    });
+    // Special cases
+    test('T33 transfer KHR to USD inside the same account', () {
+      transfer(8200, toId: cash.id, from: Currency.khr);
+      expect(accounts.getBalance(cash.id, Currency.khr), 391800);
+      expect(usd(), 10200);
+    });
+    // Special cases
+    test('T34 KHR to USD rounds down, and too small fails', () {
+      expect(accounts.convert(81, Currency.khr, Currency.usd), 1);
+      expect(() => transfer(40, from: Currency.khr), throwsStateError);
+      expect(accounts.getBalance(cash.id, Currency.khr), 400000);
+    });
+    // Invalid cases
+    test('T35 the balance is checked in the currency that leaves', () {
+      expect(() => transfer(400001, from: Currency.khr), throwsStateError);
+      expect(accounts.getBalance(cash.id, Currency.khr), 400000);
+    });
+    // Normal cases
+    test('T28 delete all accounts', () {
+      accounts.deleteAllAccounts();
+      expect(accounts.getAll(), isEmpty);
+    });
+    // Normal cases
+    test('T29 rename keeps the same account', () {
+      accounts.renameAccount(cash.id, ' Pocket ');
+      expect(cash.name, 'Pocket');
+    });
+    // Special cases
+    test('T30 name is taken, but not by the account itself', () {
+      expect(accounts.isNameTaken(' aba '), true);
+      expect(accounts.isNameTaken('ABA', exceptId: bank.id), false);
+      expect(accounts.isNameTaken('Wing'), false);
+    });
+  });
+
   group('RecordService', () {
     // Normal cases
     test('T08 income increases and expense decreases balance', () {
@@ -151,7 +272,16 @@ void main() {
     });
     // Normal cases
     test('T19 format KHR shows no decimals', () {
-      expect(Currency.khr.format(4000), '៛4000');
+      expect(Currency.khr.format(4000), '៛4,000');
+    });
+    // Normal cases
+    test('T31 KHR has a comma every 3 numbers, and can be read back', () {
+      expect(Currency.khr.formatNumber(100), '100');
+      expect(Currency.khr.formatNumber(100000), '100,000');
+      expect(Currency.khr.formatNumber(1000000), '1,000,000');
+      expect(Currency.khr.parse('1,000,000'), 1000000);
+      expect(Currency.usd.parse('12.5'), 1250);
+      expect(Currency.usd.parse('.'), null);
     });
     // Special cases
     test('T20 toMinor rounds correctly (2.55 -> 255)', () {
