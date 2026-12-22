@@ -7,23 +7,6 @@ import '../../../model/currency.dart';
 import '../../../service/setting_service.dart';
 import 'widget/home_navigation.dart';
 
-// TODO: Create Home Dashboard with the following features:
-// 1. Display a welcome message with the user's name.
-// 2. Show Total Balance and Account
-// 3. Show filter + arrow
-// 4. Show a list of recent transactions with the following details:
-//    - Category (with icon)
-//    - Description
-//    - Date
-//    - Amount
-// 5. Show a short challenge if has
-// 6. Show a saving goal if has
-// 7. Footer with navigation:
-//   - Home
-//   - Analytics
-//   - Add Button
-//   - Records
-//   - Challenge
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
@@ -36,6 +19,7 @@ class _HomeScreenState extends State<HomeScreen> {
   String _initials = '';
   bool _isDarkMode = false;
   bool _isUSD = true;
+  bool _isBalanceVisible = true;
   // The month shown between the < and > buttons.
   DateTime _month = DateTime.now();
 
@@ -85,6 +69,10 @@ class _HomeScreenState extends State<HomeScreen> {
     final firstInitial = parts.first[0].toUpperCase();
     final lastInitial = parts.length > 1 ? parts.last[0].toUpperCase() : '';
     return '$firstInitial$lastInitial';
+  }
+
+  String _balanceText(String value) {
+    return _isBalanceVisible ? value : '••••';
   }
 
   @override
@@ -142,7 +130,8 @@ class _HomeScreenState extends State<HomeScreen> {
             icon: const Icon(Icons.settings_outlined, size: 24),
             tooltip: 'Settings',
             style: IconButton.styleFrom(
-              padding: EdgeInsets.zero, // no extra space, so the icon sits in the center
+              padding: EdgeInsets
+                  .zero, // no extra space, so the icon sits in the center
               side: const BorderSide(color: Colors.black, width: 1),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(12),
@@ -234,8 +223,9 @@ class _HomeScreenState extends State<HomeScreen> {
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
+                            // TODO: Shows the total balance of sum account (exclude saving accounts) in USD or KHR depending on _isUSD
                             // TODO: Replace with actual total balance value
-                            _isUSD ? 'USD: 0.00 \$' : 'KHR: 0 ៛',
+                            _balanceText(_isUSD ? 'USD: 0.00 \$' : 'KHR: 0 ៛'),
                             style: GoogleFonts.inter(
                               fontSize: 16,
                               fontWeight: FontWeight.w800,
@@ -244,6 +234,21 @@ class _HomeScreenState extends State<HomeScreen> {
                           ),
                         ),
                         Spacer(),
+                        IconButton(
+                          icon: Icon(
+                            _isBalanceVisible
+                                ? Icons.visibility_outlined
+                                : Icons.visibility_off_outlined,
+                          ),
+                          tooltip: _isBalanceVisible
+                              ? 'Hide balance'
+                              : 'Show balance',
+                          onPressed: () {
+                            setState(() {
+                              _isBalanceVisible = !_isBalanceVisible;
+                            });
+                          },
+                        ),
                         IconButton(
                           icon: const Icon(Icons.swap_horiz_outlined),
                           tooltip: 'KHR/USD',
@@ -272,9 +277,9 @@ class _HomeScreenState extends State<HomeScreen> {
                             borderRadius: BorderRadius.circular(8),
                           ),
                           child: Text(
-                            // USD currency value
+                            // USD currency value of default account
                             // TODO: Replace with actual currency value
-                            'USD: 0.00 \$',
+                            _balanceText('USD: 0.00 \$'),
                             style: GoogleFonts.inter(
                               fontSize: 14,
                               fontWeight: FontWeight.w600,
@@ -297,9 +302,9 @@ class _HomeScreenState extends State<HomeScreen> {
                             borderRadius: BorderRadius.circular(8),
                           ),
                           child: Text(
-                            // KHR currency value
+                            // KHR currency value of default account
                             // TODO: Replace with actual currency value
-                            'KHR: 0 ៛',
+                            _balanceText('KHR: 0 ៛'),
                             style: GoogleFonts.inter(
                               fontSize: 14,
                               fontWeight: FontWeight.w600,
@@ -389,7 +394,6 @@ class _HomeScreenState extends State<HomeScreen> {
             ///  Short Challenge Section
             ///  Short Saving Goal Section
             ///  Recent Records Section
-            /// Footer Navigation Section
           ],
         ),
       ),
