@@ -17,6 +17,9 @@ class _AddRecordState extends State<AddRecord> {
   _RecordKind _kind = _RecordKind.expense;
   String _amount = '';
   String _currency = 'USD';
+  double? _storedValue;
+  String? _pendingOperator;
+  bool _replaceAmountOnNextDigit = false;
   // The date and time of the record. Both start at "right now".
   DateTime _date = DateTime.now();
   TimeOfDay _time = TimeOfDay.now();
@@ -70,18 +73,75 @@ class _AddRecordState extends State<AddRecord> {
   }
 
   void _pressKey(String key) {
+    String? errorMessage;
+
     setState(() {
       if (key == 'delete') {
-        if (_amount.isNotEmpty) {
+        if (_pendingOperator != null && _replaceAmountOnNextDigit) {
+          _amount = '';
+          _replaceAmountOnNextDigit = false;
+        } else if (_amount.isNotEmpty) {
           _amount = _amount.substring(0, _amount.length - 1);
         }
         return;
       }
 
-      if (key == '.') {
-        if (_currency == 'USD' && !_amount.contains('.')) {
-          _amount = _amount.isEmpty ? '0.' : '$_amount.';
+      if (key == '+' || key == '-' || key == '*' || key == '/') {
+        final value = double.tryParse(_amount);
+        if (value == null) return;
+
+        if (_pendingOperator != null && !_replaceAmountOnNextDigit) {
+          final result = _calculate(_storedValue!, _pendingOperator!, value);
+          if (result == null) {
+            errorMessage = 'Cannot divide by zero';
+            return;
+          }
+          _amount = _formatCalculationResult(result);
+          _storedValue = result;
+        } else {
+          _storedValue = value;
         }
+        _pendingOperator = key;
+        _replaceAmountOnNextDigit = true;
+        return;
+      }
+
+      if (key == '=') {
+        final value = double.tryParse(_amount);
+        if (_pendingOperator == null ||
+            _storedValue == null ||
+            value == null ||
+            _replaceAmountOnNextDigit) {
+          return;
+        }
+
+        final result = _calculate(_storedValue!, _pendingOperator!, value);
+        if (result == null) {
+          errorMessage = 'Cannot divide by zero';
+          return;
+        }
+        _amount = _formatCalculationResult(result);
+        _storedValue = null;
+        _pendingOperator = null;
+        _replaceAmountOnNextDigit = true;
+        return;
+      }
+
+      if (key == '.') {
+        if (_currency == 'USD') {
+          if (_replaceAmountOnNextDigit) {
+            _amount = '0.';
+            _replaceAmountOnNextDigit = false;
+          } else if (!_amount.contains('.')) {
+            _amount = _amount.isEmpty ? '0.' : '$_amount.';
+          }
+        }
+        return;
+      }
+
+      if (_replaceAmountOnNextDigit) {
+        _amount = key;
+        _replaceAmountOnNextDigit = false;
         return;
       }
 
@@ -92,6 +152,26 @@ class _AddRecordState extends State<AddRecord> {
       // replace a lone leading 0 so we never get "05" or "00"
       _amount = _amount == '0' ? key : '$_amount$key';
     });
+
+    if (errorMessage != null) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(errorMessage!)));
+    }
+  }
+
+  double? _calculate(double left, String operator, double right) {
+    return switch (operator) {
+      '+' => left + right,
+      '-' => left - right,
+      '*' => left * right,
+      '/' => right == 0 ? null : left / right,
+      _ => null,
+    };
+  }
+
+  String _formatCalculationResult(double result) {
+    if (_currency == 'KHR') return result.round().toString();
+    return result.toStringAsFixed(2).replaceFirst(RegExp(r'\.?0+$'), '');
   }
 
   // Shows Riel with commas: 100000 becomes 100,000
@@ -205,25 +285,38 @@ class _AddRecordState extends State<AddRecord> {
                       width: double.infinity,
                       padding: const EdgeInsets.symmetric(
                         vertical: 13,
-                        horizontal: 16,
+                        horizontal: 8,
                       ),
                       decoration: BoxDecoration(
                         color: AppColors.surface,
                         border: Border.all(color: AppColors.border),
                         borderRadius: BorderRadius.circular(12),
                       ),
-                      child: Text(
-                        _amount.isEmpty
-                            ? 'Enter Amount'
-                            : '$_currency ${_buildAmountText()}',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          color: _amount.isEmpty
-                              ? AppColors.textSecondary
-                              : AppColors.textPrimary,
-                          fontSize: _amount.isEmpty ? 17 : 22,
-                          fontWeight: FontWeight.w700,
-                        ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              _amount.isEmpty
+                                  ? 'Enter Amount'
+                                  : '$_currency ${_buildAmountText()}',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                color: _amount.isEmpty
+                                    ? AppColors.textSecondary
+                                    : AppColors.textPrimary,
+                                fontSize: _amount.isEmpty ? 17 : 22,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                          IconButton(
+                            tooltip: 'Delete last digit',
+                            onPressed: () => _pressKey('delete'),
+                            icon: const Icon(Icons.backspace_outlined),
+                            color: AppColors.textSecondary,
+                            visualDensity: VisualDensity.compact,
+                          ),
+                        ],
                       ),
                     ),
                   ],
@@ -386,11 +479,17 @@ class _AddRecordState extends State<AddRecord> {
                 DropdownMenuItem(value: 'USD', child: Text('USD')),
                 DropdownMenuItem(value: 'KHR', child: Text('KHR')),
               ],
-              onChanged: (value) => setState(() {
-                _currency = value!;
-                // KHR has no decimals: drop them when switching from USD
-                if (_currency == 'KHR') _amount = _amount.split('.').first;
-              }),
+              onChanged: (value) {
+                if (value == null) return;
+                setState(() {
+                  _currency = value;
+                  _storedValue = null;
+                  _pendingOperator = null;
+                  _replaceAmountOnNextDigit = false;
+                  // KHR has no decimals: drop them when switching from USD
+                  if (_currency == 'KHR') _amount = _amount.split('.').first;
+                });
+              },
             ),
           ),
         ),
@@ -400,10 +499,10 @@ class _AddRecordState extends State<AddRecord> {
 
   Widget _buildKeypad() {
     const keys = [
-      ['7', '8', '9'],
-      ['4', '5', '6'],
-      ['1', '2', '3'],
-      ['.', '0', 'delete'],
+      ['+', '7', '8', '9'],
+      ['-', '4', '5', '6'],
+      ['*', '1', '2', '3'],
+      ['/', '.', '0', '='],
     ];
 
     return Container(
@@ -420,7 +519,7 @@ class _AddRecordState extends State<AddRecord> {
                   for (final key in row)
                     Expanded(
                       child: _KeypadButton(
-                        label: key == 'delete' ? null : key,
+                        label: key,
                         onPressed: () => _pressKey(key),
                       ),
                     ),
@@ -474,7 +573,7 @@ class _TypeButton extends StatelessWidget {
 class _KeypadButton extends StatelessWidget {
   const _KeypadButton({required this.label, required this.onPressed});
 
-  final String? label;
+  final String label;
   final VoidCallback onPressed;
 
   @override
@@ -491,16 +590,14 @@ class _KeypadButton extends StatelessWidget {
               bottom: BorderSide(color: AppColors.border),
             ),
           ),
-          child: label == null
-              ? const Icon(Icons.backspace_outlined, size: 22)
-              : Text(
-                  label!,
-                  style: const TextStyle(
-                    color: AppColors.textPrimary,
-                    fontSize: 22,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
+          child: Text(
+            label,
+            style: const TextStyle(
+              color: AppColors.textPrimary,
+              fontSize: 22,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
         ),
       ),
     );

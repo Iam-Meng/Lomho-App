@@ -1,2 +1,5 @@
-2026/11/30-06:38:29.755 53dc Creating DB C:\Users\CADT\AppData\Local\Temp\flutter_tools.65d5388a\flutter_tools_chrome_device.69ebc86\Default\Site Characteristics Database since it was missing.
-2026/11/30-06:38:29.760 53dc Reusing MANIFEST C:\Users\CADT\AppData\Local\Temp\flutter_tools.65d5388a\flutter_tools_chrome_device.69ebc86\Default\Site Characteristics Database/MANIFEST-000001
+2026/12/22-17:26:51.731 277c Log #3: 3 ops saved to Table #4 OK
+2026/12/22-17:26:51.741 277c Archiving C:\Users\USER\AppData\Local\Temp\flutter_tools.8c02ca82\flutter_tools_chrome_device.efa24c52\Default\Site Characteristics Database/000003.log: OK
+2026/12/22-17:26:51.742 277c Table #4: 3 entries OK
+2026/12/22-17:26:51.749 277c Archiving C:\Users\USER\AppData\Local\Temp\flutter_tools.8c02ca82\flutter_tools_chrome_device.efa24c52\Default\Site Characteristics Database/MANIFEST-000001: OK
+2026/12/22-17:26:51.775 277c **** Repaired leveldb C:\Users\USER\AppData\Local\Temp\flutter_tools.8c02ca82\flutter_tools_chrome_device.efa24c52\Default\Site Characteristics Database; recovered 1 files; 219 bytes. Some data may have been lost. ****
