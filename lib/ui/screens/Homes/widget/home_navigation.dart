@@ -4,9 +4,15 @@ import 'package:go_router/go_router.dart';
 import '../../../theme/app_colors.dart';
 
 class HomeNavigation extends StatelessWidget {
-  const HomeNavigation({super.key, required this.selectedIndex});
+  const HomeNavigation({
+    super.key,
+    required this.selectedIndex,
+    this.onRecordAdded,
+  });
 
   final int selectedIndex;
+  // Called when Add Record closes, so the screen can show the new data
+  final VoidCallback? onRecordAdded;
 
   static const _destinations = [
     _NavigationDestination('Home', Icons.home_outlined, '/home'),
@@ -37,10 +43,11 @@ class HomeNavigation extends StatelessWidget {
                 child: _NavigationButton(
                   destination: _destinations[index],
                   selected: index == selectedIndex,
-                  onPressed: () {
+                  onPressed: () async {
                     final path = _destinations[index].path;
                     if (index == 2) {
-                      context.push(path);
+                      await context.push(path);
+                      if (context.mounted) onRecordAdded?.call();
                     } else {
                       context.go(path);
                     }

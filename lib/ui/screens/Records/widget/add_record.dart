@@ -1,8 +1,12 @@
 import 'package:flutter/material.dart';
 
+import '../../../../model/account.dart';
+import '../../../../model/category.dart';
 import '../../../../model/currency.dart';
+import '../../../../service/app_services.dart';
 import '../../../../service/setting_service.dart';
 import '../../../theme/app_colors.dart';
+import '../../../widgets/error_message.dart';
 import 'transfer_form.dart';
 
 enum _RecordKind { expense, income, transfer }
@@ -16,6 +20,10 @@ class AddRecord extends StatefulWidget {
 
 class _AddRecordState extends State<AddRecord> {
   _RecordKind _kind = _RecordKind.expense;
+  Account? _account;
+  Category? _category;
+  bool _hasError = false; // true when the check button found a mistake
+  bool _isSaved = false; // true when the record was added
   String _amount = '';
   static const int _maxWholeDigits = 10;
   static const int _maxDecimalDigits = 2;
@@ -34,6 +42,10 @@ class _AddRecordState extends State<AddRecord> {
   void initState() {
     super.initState();
     _loadCurrency();
+    // Starts with the default account, if there is one
+    for (final account in accountService.getAll()) {
+      if (account.isDefault) _account = account;
+    }
   }
 
   @override
@@ -193,8 +205,7 @@ class _AddRecordState extends State<AddRecord> {
     _transferKey.currentState?.showAmount();
 
     if (errorMessage != null) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(errorMessage!)));
+      showErrorMessage(context, errorMessage!);
     }
   }
 
@@ -209,9 +220,87 @@ class _AddRecordState extends State<AddRecord> {
     });
   }
 
-  // The check button. Only Transfer can be saved for now.
+  Currency get _selectedCurrency =>
+      _currency == 'KHR' ? Currency.khr : Currency.usd;
+
+  // The errors below are for Expense and Income. null means no error.
+  String? _checkAccount() {
+    if (_account != null) return null;
+    if (accountService.getAll().isEmpty) {
+      return 'Create an account first, in Settings';
+    }
+    return 'Choose an account';
+  }
+
+  String? _checkCategory() {
+    if (_category == null) return 'Choose a category';
+    return null;
+  }
+
+  String? _checkAmount() {
+    if (_amount.isEmpty) return 'Amount is required';
+    if (_pendingOperator != null) return 'Press = first';
+    final amount = _selectedCurrency.parse(_amount);
+    if (amount == null) return 'Enter a number';
+    if (amount <= 0) return 'Amount must be more than 0';
+    return _checkBalance();
+  }
+
+  // Runs every time the screen updates, so the user sees it while typing
+  String? _checkBalance() {
+    final amount = _selectedCurrency.parse(_amount);
+    // After saving, the balance is already lower, so we stop checking
+    if (_isSaved || _account == null || amount == null) return null;
+    if (_kind != _RecordKind.expense) return null;
+
+    final balance = accountService.getBalance(_account!.id, _selectedCurrency);
+    if (amount > balance) return 'Not enough balance';
+    return null;
+  }
+
+  RecordType get _recordType =>
+      _kind == _RecordKind.income ? RecordType.income : RecordType.expense;
+
+  void _changeKind(_RecordKind kind) {
+    setState(() {
+      _kind = kind;
+      _category = null; // Expense and Income have different categories
+      _hasError = false;
+    });
+  }
+
+  // The check button at the top
   void _save() {
-    if (_kind == _RecordKind.transfer) _transferKey.currentState!.save();
+    if (_kind == _RecordKind.transfer) {
+      _transferKey.currentState!.save();
+      return;
+    }
+
+    final bool isValid =
+        _checkAccount() == null &&
+        _checkCategory() == null &&
+        _checkAmount() == null;
+    setState(() {
+      _hasError = !isValid;
+      _isSaved = isValid;
+    });
+    if (!isValid) return;
+
+    recordService.addRecord(
+      accountId: _account!.id,
+      category: _category!,
+      currency: _selectedCurrency,
+      amount: _selectedCurrency.parse(_amount)!,
+      date: DateTime(
+        _date.year,
+        _date.month,
+        _date.day,
+        _time.hour,
+        _time.minute,
+      ),
+      note: _noteController.text.trim(),
+    );
+    Navigator.of(context).pop();
   }
 
   double? _calculate(double left, String operator, double right) {
@@ -276,17 +365,14 @@ class _AddRecordState extends State<AddRecord> {
                   amount: _buildAmountText(),
                   isCalculating: _pendingOperator != null,
                   onDeleteDigit: () => _pressKey('delete'),
-                  currency: _currency == 'KHR' ? Currency.khr : Currency.usd,
+                  currency: _selectedCurrency,
                   onCurrencyChanged: (currency) =>
                       _changeCurrency(currency == Currency.khr ? 'KHR' : 'USD'),
                   dateAndNote: _buildDateAndNote(),
                 ),
               ),
-              // No space for the calculator and the keyboard together
-              if (!isTypingNote) SizedBox(height: 216, child: _buildKeypad()),
             ] else ...[
               Expanded(
-                flex: 5,
                 child: SingleChildScrollView(
                   padding: const EdgeInsets.fromLTRB(20, 18, 20, 12),
                   child: Column(
@@ -296,64 +382,63 @@ class _AddRecordState extends State<AddRecord> {
                         children: [
                           Expanded(
                             flex: 5,
-                            child: _buildSelectField('Account', 'Select'),
+                            child: _buildDropdown<Account>(
+                              label: 'Account',
+                              value: _account,
+                              options: {
+                                for (final account in accountService.getAll())
+                                  account: account.name,
+                              },
+                              error: _hasError ? _checkAccount() : null,
+                              onChanged: (account) {
+                                setState(() {
+                                  _account = account;
+                                });
+                              },
+                            ),
                           ),
                           const SizedBox(width: 10),
-                          Expanded(flex: 4, child: _buildCurrencyField()),
+                          Expanded(
+                            flex: 4,
+                            child: _buildDropdown<String>(
+                              label: 'Currency',
+                              value: _currency,
+                              options: const {'USD': 'USD', 'KHR': 'KHR'},
+                              onChanged: _changeCurrency,
+                            ),
+                          ),
                           const SizedBox(width: 10),
                           Expanded(
                             flex: 5,
-                            child: _buildSelectField('Category', 'Select'),
+                            child: _buildDropdown<Category>(
+                              label: 'Category',
+                              value: _category,
+                              options: {
+                                for (final category in categories)
+                                  if (category.type == _recordType)
+                                    category: category.name,
+                              },
+                              error: _hasError ? _checkCategory() : null,
+                              onChanged: (category) {
+                                setState(() {
+                                  _category = category;
+                                });
+                              },
+                            ),
                           ),
                         ],
                       ),
                       const SizedBox(height: 12),
                       _buildDateAndNote(),
-                      const SizedBox(height: 12),
-                      Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.symmetric(
-                          vertical: 13,
-                          horizontal: 8,
-                        ),
-                        decoration: BoxDecoration(
-                          color: AppColors.surface,
-                          border: Border.all(color: AppColors.border),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                _amount.isEmpty
-                                    ? 'Enter Amount'
-                                    : '$_currency ${_buildAmountText()}',
-                                textAlign: TextAlign.center,
-                                style: TextStyle(
-                                  color: _amount.isEmpty
-                                      ? AppColors.textSecondary
-                                      : AppColors.textPrimary,
-                                  fontSize: _amount.isEmpty ? 17 : 22,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                            ),
-                            IconButton(
-                              tooltip: 'Delete last digit',
-                              onPressed: () => _pressKey('delete'),
-                              icon: const Icon(Icons.backspace_outlined),
-                              color: AppColors.textSecondary,
-                              visualDensity: VisualDensity.compact,
-                            ),
-                          ],
-                        ),
-                      ),
                     ],
                   ),
                 ),
               ),
-              Expanded(flex: 4, child: _buildKeypad()),
+              // Outside the scrolling part, so the amount is always visible
+              _buildAmountBox(),
             ],
+            // No space for the calculator and the keyboard together
+            if (!isTypingNote) SizedBox(height: 216, child: _buildKeypad()),
           ],
         ),
       ),
@@ -396,6 +481,71 @@ class _AddRecordState extends State<AddRecord> {
     );
   }
 
+  // Shows the amount from the calculator, with its error below.
+  Widget _buildAmountBox() {
+    final String? error = _hasError ? _checkAmount() : _checkBalance();
+    final Color errorColor = Theme.of(context).colorScheme.error;
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
+      child: Column(
+        children: [
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(vertical: 13, horizontal: 8),
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              border: Border.all(
+                color: error == null ? AppColors.border : errorColor,
+              ),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    _amount.isEmpty
+                        ? 'Enter Amount'
+                        : '$_currency ${_buildAmountText()}',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: _amount.isEmpty
+                          ? AppColors.textSecondary
+                          : AppColors.textPrimary,
+                      fontSize: _amount.isEmpty ? 17 : 22,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+                IconButton(
+                  tooltip: 'Delete last digit',
+                  onPressed: () => _pressKey('delete'),
+                  icon: const Icon(Icons.backspace_outlined),
+                  color: AppColors.textSecondary,
+                  visualDensity: VisualDensity.compact,
+                ),
+              ],
+            ),
+          ),
+          if (error != null) _buildError(error),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildError(String error) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 4, left: 2),
+      child: Text(
+        error,
+        style: TextStyle(
+          color: Theme.of(context).colorScheme.error,
+          fontSize: 12,
+        ),
+      ),
+    );
+  }
+
   Widget _buildTypeSelector() {
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
@@ -410,7 +560,7 @@ class _AddRecordState extends State<AddRecord> {
                   _RecordKind.transfer => 'Transfer',
                 },
                 selected: _kind == kind,
-                onPressed: () => setState(() => _kind = kind),
+                onPressed: () => _changeKind(kind),
               ),
             ),
         ],
@@ -490,7 +640,16 @@ class _AddRecordState extends State<AddRecord> {
     );
   }
 
-  Widget _buildSelectField(String label, String hint) {
+  // One of the three small dropdowns: Account, Currency and Category.
+  Widget _buildDropdown<T>({
+    required String label,
+    required T? value,
+    required Map<T, String> options, // each value and the text to show for it
+    required ValueChanged<T> onChanged,
+    String? error,
+  }) {
+    final Color errorColor = Theme.of(context).colorScheme.error;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -509,65 +668,19 @@ class _AddRecordState extends State<AddRecord> {
         ),
         Container(
           height: 44,
-          padding: const EdgeInsets.symmetric(horizontal: 10),
+          // With 16, the open list has the same width as the box
+          padding: const EdgeInsets.symmetric(horizontal: 16),
           decoration: BoxDecoration(
             color: AppColors.surface,
-            border: Border.all(color: AppColors.border),
-            borderRadius: BorderRadius.circular(10),
-          ),
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  hint,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: AppColors.textPrimary,
-                    fontSize: 13,
-                  ),
-                ),
-              ),
-              const Icon(
-                Icons.keyboard_arrow_down,
-                color: AppColors.textSecondary,
-                size: 18,
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildCurrencyField() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Padding(
-          padding: EdgeInsets.only(left: 2, bottom: 6),
-          child: Text(
-            'Currency',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              color: AppColors.textSecondary,
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
+            border: Border.all(
+              color: error == null ? AppColors.border : errorColor,
             ),
-          ),
-        ),
-        Container(
-          height: 44,
-          padding: const EdgeInsets.symmetric(horizontal: 8),
-          decoration: BoxDecoration(
-            color: AppColors.surface,
-            border: Border.all(color: AppColors.border),
             borderRadius: BorderRadius.circular(10),
           ),
           child: DropdownButtonHideUnderline(
-            child: DropdownButton<String>(
-              value: _currency,
+            child: DropdownButton<T>(
+              value: value,
+              hint: const Text('Select'),
               isExpanded: true,
               dropdownColor: AppColors.surface,
               icon: const Icon(
@@ -579,16 +692,24 @@ class _AddRecordState extends State<AddRecord> {
                 color: AppColors.textPrimary,
                 fontSize: 13,
               ),
-              items: const [
-                DropdownMenuItem(value: 'USD', child: Text('USD')),
-                DropdownMenuItem(value: 'KHR', child: Text('KHR')),
+              items: [
+                for (final option in options.keys)
+                  DropdownMenuItem(
+                    value: option,
+                    child: Text(
+                      options[option]!,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
               ],
-              onChanged: (value) {
-                if (value != null) _changeCurrency(value);
+              onChanged: (newValue) {
+                if (newValue != null) onChanged(newValue);
               },
             ),
           ),
         ),
+        if (error != null) _buildError(error),
       ],
     );
   }

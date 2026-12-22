@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:intl/intl.dart';
 
 import '../../../model/currency.dart';
+import '../../../service/app_services.dart';
 import '../../../service/setting_service.dart';
+import '../../widgets/month_selector.dart';
+import '../Records/widget/record_list.dart';
 import 'widget/home_navigation.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -23,20 +25,8 @@ class _HomeScreenState extends State<HomeScreen> {
   // The month shown between the < and > buttons.
   DateTime _month = DateTime.now();
 
-  // The filter the user chose. TODO: use it on the records list later.
+  // The filter the user chose for the records list.
   String _filter = 'All';
-
-  void _previousMonth() {
-    setState(() {
-      _month = DateTime(_month.year, _month.month - 1);
-    });
-  }
-
-  void _nextMonth() {
-    setState(() {
-      _month = DateTime(_month.year, _month.month + 1);
-    });
-  }
 
   @override
   void initState() {
@@ -71,12 +61,28 @@ class _HomeScreenState extends State<HomeScreen> {
     return '$firstInitial$lastInitial';
   }
 
+  // Same style for every balance: USD: 5.00 $ or KHR: 1,000 ៛
+  String _formatBalance(Currency currency, int amount) {
+    final String code = currency.name.toUpperCase(); // USD or KHR
+    return '$code: ${currency.formatNumber(amount)} ${currency.symbol}';
+  }
+
+  // The balance of the default account, or 0 when there is none.
+  int _defaultBalance(Currency currency) {
+    for (final account in accountService.getAll()) {
+      if (account.isDefault) return account.balanceOf(currency);
+    }
+    return 0;
+  }
+
   String _balanceText(String value) {
     return _isBalanceVisible ? value : '••••';
   }
 
   @override
   Widget build(BuildContext context) {
+    final Currency totalCurrency = _isUSD ? Currency.usd : Currency.khr;
+
     return Scaffold(
       appBar: AppBar(
         title: Row(
@@ -228,9 +234,13 @@ class _HomeScreenState extends State<HomeScreen> {
                             fit: BoxFit.scaleDown,
                             alignment: Alignment.centerLeft,
                             child: Text(
-                              // TODO: Shows the total balance of sum account (exclude saving accounts) in USD or KHR depending on _isUSD
-                              // TODO: Replace with actual total balance value
-                              _balanceText(_isUSD ? 'USD: 0.00 \$' : 'KHR: 0 ៛'),
+                              // All accounts together, without saving accounts
+                              _balanceText(
+                                _formatBalance(
+                                  totalCurrency,
+                                  accountService.getTotalBalance(totalCurrency),
+                                ),
+                              ),
                               style: GoogleFonts.inter(
                                 fontSize: 20,
                                 fontWeight: FontWeight.w800,
@@ -266,7 +276,10 @@ class _HomeScreenState extends State<HomeScreen> {
                       ],
                     ),
                     const SizedBox(height: 8),
-                    Row(
+                    // Goes to a second line when the amounts are long
+                    Wrap(
+                      spacing: 16,
+                      runSpacing: 8,
                       children: [
                         Container(
                           padding: const EdgeInsets.symmetric(
@@ -283,8 +296,12 @@ class _HomeScreenState extends State<HomeScreen> {
                           ),
                           child: Text(
                             // USD currency value of default account
-                            // TODO: Replace with actual currency value
-                            _balanceText('USD: 0.00 \$'),
+                            _balanceText(
+                              _formatBalance(
+                                Currency.usd,
+                                _defaultBalance(Currency.usd),
+                              ),
+                            ),
                             style: GoogleFonts.inter(
                               fontSize: 14,
                               fontWeight: FontWeight.w600,
@@ -292,7 +309,6 @@ class _HomeScreenState extends State<HomeScreen> {
                             ),
                           ),
                         ),
-                        const SizedBox(width: 16),
                         Container(
                           padding: const EdgeInsets.symmetric(
                             vertical: 6,
@@ -308,8 +324,12 @@ class _HomeScreenState extends State<HomeScreen> {
                           ),
                           child: Text(
                             // KHR currency value of default account
-                            // TODO: Replace with actual currency value
-                            _balanceText('KHR: 0 ៛'),
+                            _balanceText(
+                              _formatBalance(
+                                Currency.khr,
+                                _defaultBalance(Currency.khr),
+                              ),
+                            ),
                             style: GoogleFonts.inter(
                               fontSize: 14,
                               fontWeight: FontWeight.w600,
@@ -330,44 +350,15 @@ class _HomeScreenState extends State<HomeScreen> {
               child: Center(
                 child: Row(
                   children: [
-                    IconButton(
-                      icon: const Icon(Icons.chevron_left_outlined),
-                      tooltip: 'Previous',
-                      onPressed: _previousMonth,
-                    ),
-                    const SizedBox(width: 8),
                     Expanded(
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          vertical: 8,
-                          horizontal: 16,
-                        ),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFF5F5F5),
-                          border: Border.all(
-                            color: const Color(0xFFE4E6EE),
-                            width: 1,
-                          ),
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Center(
-                          child: Text(
-                            // Shows the month like "December 2026"
-                            DateFormat('MMMM yyyy').format(_month),
-                            style: GoogleFonts.inter(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w600,
-                              color: const Color(0xFF14181F),
-                            ),
-                          ),
-                        ),
+                      child: MonthSelector(
+                        month: _month,
+                        onChanged: (month) {
+                          setState(() {
+                            _month = month;
+                          });
+                        },
                       ),
-                    ),
-                    const SizedBox(width: 8),
-                    IconButton(
-                      icon: const Icon(Icons.chevron_right_outlined),
-                      tooltip: 'Next',
-                      onPressed: _nextMonth,
                     ),
                     // Filter button: shows a small menu when tapped
                     PopupMenuButton<String>(
@@ -383,10 +374,6 @@ class _HomeScreenState extends State<HomeScreen> {
                         PopupMenuItem(value: 'All', child: Text('All')),
                         PopupMenuItem(value: 'Expense', child: Text('Expense')),
                         PopupMenuItem(value: 'Income', child: Text('Income')),
-                        PopupMenuItem(
-                          value: 'Transfer',
-                          child: Text('Transfer'),
-                        ),
                       ],
                     ),
                   ],
@@ -394,15 +381,14 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ),
 
-            // TODO: After finishing account, challenge, records screen
-            /// SingleChildScrollView:
-            ///  Short Challenge Section
-            ///  Short Saving Goal Section
-            ///  Recent Records Section
+            RecordList(month: _month, filter: _filter),
           ],
         ),
       ),
-      bottomNavigationBar: const HomeNavigation(selectedIndex: 0),
+      bottomNavigationBar: HomeNavigation(
+        selectedIndex: 0,
+        onRecordAdded: () => setState(() {}),
+      ),
     );
   }
 }
