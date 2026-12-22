@@ -84,7 +84,7 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
         actions: [
           IconButton(
-            constraints: const BoxConstraints.tightFor(width: 48, height: 48),
+            constraints: const BoxConstraints.tightFor(width: 40, height: 40),
             icon: Icon(
               _isDarkMode
                   ? Icons.light_mode_outlined
@@ -100,11 +100,11 @@ class _HomeScreenState extends State<HomeScreen> {
             tooltip: _isDarkMode
                 ? 'Switch to light mode'
                 : 'Switch to dark mode',
-            onPressed: () {},
+            onPressed: () => setState(() => _isDarkMode = !_isDarkMode),
           ),
           SizedBox(width: 8),
           IconButton(
-            constraints: const BoxConstraints.tightFor(width: 48, height: 48),
+            constraints: const BoxConstraints.tightFor(width: 40, height: 40),
             icon: const Icon(Icons.settings_outlined, size: 24),
             tooltip: 'Settings',
             style: IconButton.styleFrom(
@@ -123,55 +123,60 @@ class _HomeScreenState extends State<HomeScreen> {
       body: SingleChildScrollView(
         child: Column(
           children: [
-            Container(
-              padding: const EdgeInsets.all(20.0),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                border: Border.all(color: Colors.black, width: 1),
-              ),
-              child: Row(
-                children: [
-                  Container(
-                    width: 40,
-                    height: 40,
-                    decoration: BoxDecoration(
-                      color: Colors.grey[300],
-                      borderRadius: BorderRadius.circular(8),
-                      shape: BoxShape.rectangle,
-                    ),
-                    alignment: Alignment.center,
-                    child: Text(
-                      _initials,
-                      style: GoogleFonts.inter(
-                        fontSize: 20,
-                        fontWeight: FontWeight.w800,
-                        color: const Color(0xFF14181F),
+            /// Greeting Section (same box style as Balance)
+            Padding(
+              padding: const EdgeInsets.all(12.0),
+              child: Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(12.0),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  border: Border.all(color: Colors.black, width: 1),
+                ),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 32,
+                      height: 32,
+                      decoration: BoxDecoration(
+                        color: Colors.grey[300],
+                        borderRadius: BorderRadius.circular(8),
+                        shape: BoxShape.rectangle,
+                      ),
+                      alignment: Alignment.center,
+                      child: Text(
+                        _initials,
+                        style: GoogleFonts.inter(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w800,
+                          color: const Color(0xFF14181F),
+                        ),
                       ),
                     ),
-                  ),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: Text(
-                      _name.isEmpty ? 'Hello!' : 'Hello, $_name!',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: GoogleFonts.inter(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w800,
-                        color: const Color(0xFF14181F),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        _name.isEmpty ? 'Hello!' : 'Hello, $_name!',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.inter(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w800,
+                          color: const Color(0xFF14181F),
+                        ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
 
             /// Balance Section
             Padding(
-              padding: const EdgeInsets.all(20.0),
+              padding: const EdgeInsets.symmetric(horizontal: 12.0),
               child: Container(
                 width: double.infinity,
-                padding: const EdgeInsets.all(20.0),
+                padding: const EdgeInsets.all(12.0),
                 decoration: BoxDecoration(
                   color: Colors.white,
                   border: Border.all(color: Colors.black, width: 1),
@@ -184,7 +189,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         Text(
                           'Total Balance: ',
                           style: GoogleFonts.inter(
-                            fontSize: 16,
+                            fontSize: 14,
                             fontWeight: FontWeight.w600,
                             color: const Color(0xFF14181F),
                           ),
@@ -193,9 +198,9 @@ class _HomeScreenState extends State<HomeScreen> {
                         Expanded(
                           child: Text(
                             // TODO: Replace with actual total balance value
-                            _isUSD ? 'USD: \$0.00' : 'KHR: 0៛',
+                            _isUSD ? 'USD: 0.00 \$' : 'KHR: 0 ៛',
                             style: GoogleFonts.inter(
-                              fontSize: 24,
+                              fontSize: 16,
                               fontWeight: FontWeight.w800,
                               color: const Color(0xFF14181F),
                             ),
@@ -213,13 +218,13 @@ class _HomeScreenState extends State<HomeScreen> {
                         ),
                       ],
                     ),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 8),
                     Row(
                       children: [
                         Container(
                           padding: const EdgeInsets.symmetric(
-                            vertical: 8,
-                            horizontal: 16,
+                            vertical: 6,
+                            horizontal: 12,
                           ),
                           decoration: BoxDecoration(
                             color: const Color(0xFFF5F5F5),
@@ -232,9 +237,9 @@ class _HomeScreenState extends State<HomeScreen> {
                           child: Text(
                             // USD currency value
                             // TODO: Replace with actual currency value
-                            'USD: \$0.00',
+                            'USD: 0.00 \$',
                             style: GoogleFonts.inter(
-                              fontSize: 16,
+                              fontSize: 14,
                               fontWeight: FontWeight.w600,
                               color: const Color(0xFF14181F),
                             ),
@@ -243,8 +248,8 @@ class _HomeScreenState extends State<HomeScreen> {
                         const SizedBox(width: 16),
                         Container(
                           padding: const EdgeInsets.symmetric(
-                            vertical: 8,
-                            horizontal: 16,
+                            vertical: 6,
+                            horizontal: 12,
                           ),
                           decoration: BoxDecoration(
                             color: const Color(0xFFF5F5F5),
@@ -257,9 +262,9 @@ class _HomeScreenState extends State<HomeScreen> {
                           child: Text(
                             // KHR currency value
                             // TODO: Replace with actual currency value
-                            'KHR: 0៛',
+                            'KHR: 0 ៛',
                             style: GoogleFonts.inter(
-                              fontSize: 16,
+                              fontSize: 14,
                               fontWeight: FontWeight.w600,
                               color: const Color(0xFF14181F),
                             ),
@@ -274,7 +279,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
             /// Filter Section
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 20.0),
+              padding: const EdgeInsets.all(20.0),
               child: Center(
                 child: Row(
                   children: [
@@ -300,7 +305,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         ),
                         child: Center(
                           child: Text(
-                            'MonthofYear', // TODO: Replace with actual filter value
+                            'Month of Year', // TODO: Replace with actual filter value
                             style: GoogleFonts.inter(
                               fontSize: 16,
                               fontWeight: FontWeight.w600,

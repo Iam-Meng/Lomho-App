@@ -32,22 +32,18 @@ class _AddRecordState extends State<AddRecord> {
         return;
       }
 
-      final next = key == '00' ? '00' : key;
       if (_amount.contains('.')) {
         final decimalLength = _amount.length - _amount.indexOf('.') - 1;
-        if (_currency == 'KHR' || decimalLength >= 2) return;
+        if (decimalLength >= 2) return;
       }
-      _amount = _amount == '0' && next != '00' ? next : '$_amount$next';
-      if (_amount.startsWith('00') && !_amount.startsWith('00.')) {
-        _amount = _amount.substring(1);
-      }
+      // replace a lone leading 0 so we never get "05" or "00"
+      _amount = _amount == '0' ? key : '$_amount$key';
     });
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
       body: SafeArea(
         child: Column(
           children: [
@@ -269,6 +265,7 @@ class _AddRecordState extends State<AddRecord> {
             child: DropdownButton<String>(
               value: _currency,
               isExpanded: true,
+              dropdownColor: AppColors.surface,
               icon: const Icon(
                 Icons.keyboard_arrow_down,
                 color: AppColors.textSecondary,
@@ -282,7 +279,11 @@ class _AddRecordState extends State<AddRecord> {
                 DropdownMenuItem(value: 'USD', child: Text('USD')),
                 DropdownMenuItem(value: 'KHR', child: Text('KHR')),
               ],
-              onChanged: (value) => setState(() => _currency = value!),
+              onChanged: (value) => setState(() {
+                _currency = value!;
+                // KHR has no decimals: drop them when switching from USD
+                if (_currency == 'KHR') _amount = _amount.split('.').first;
+              }),
             ),
           ),
         ),
@@ -295,7 +296,7 @@ class _AddRecordState extends State<AddRecord> {
       ['7', '8', '9'],
       ['4', '5', '6'],
       ['1', '2', '3'],
-      ['00', '0', 'delete'],
+      ['.', '0', 'delete'],
     ];
 
     return Container(

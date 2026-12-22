@@ -25,7 +25,7 @@ class HomeNavigation extends StatelessWidget {
     return SafeArea(
       top: false,
       child: Container(
-        height: 64,
+        height: 68,
         decoration: const BoxDecoration(
           color: AppColors.surface,
           border: Border(top: BorderSide(color: AppColors.border)),
@@ -68,26 +68,41 @@ class _NavigationButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isAddButton = destination.path == '/add-record';
+    final color = selected ? AppColors.navy : AppColors.textSecondary;
 
-    return IconButton(
-      tooltip: destination.label,
-      onPressed: onPressed,
-      icon: Container(
-        width: isAddButton ? 42 : null,
-        height: isAddButton ? 42 : null,
-        alignment: Alignment.center,
-        decoration: isAddButton
-            ? const BoxDecoration(color: AppColors.navy, shape: BoxShape.circle)
-            : null,
-        child: Icon(
-          destination.icon,
-          size: isAddButton ? 28 : 24,
-          color: isAddButton
-              ? Colors.white
-              : selected
-              ? AppColors.navy
-              : AppColors.textSecondary,
-        ),
+    return InkWell(
+      onTap: onPressed,
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Container(
+            width: isAddButton ? 34 : null,
+            height: isAddButton ? 34 : null,
+            alignment: Alignment.center,
+            decoration: isAddButton
+                ? const BoxDecoration(
+                    color: AppColors.navy,
+                    shape: BoxShape.circle,
+                  )
+                : null,
+            child: Icon(
+              destination.icon,
+              size: isAddButton ? 24 : 22,
+              color: isAddButton ? Colors.white : color,
+            ),
+          ),
+          const SizedBox(height: 3),
+          Text(
+            destination.label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 10,
+              color: color,
+              fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+            ),
+          ),
+        ],
       ),
     );
   }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
+
 import '../../service/setting_service.dart';
 
 class WelcomeScreen extends StatefulWidget {
@@ -36,7 +37,7 @@ class _WelcomeState extends State<WelcomeScreen> {
     final firstName = _firstNameController.text.trim();
     final lastName = _lastNameController.text.trim();
     final fullName = '$firstName $lastName'.trim();
-    if (fullName.isEmpty) return 'Hi there';
+    if (fullName.isEmpty) return 'Hi, there';
     return 'Hi, $fullName';
   }
 
@@ -44,6 +45,7 @@ class _WelcomeState extends State<WelcomeScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        const SizedBox(height: 16),
         const Text(
           'First Name *',
           style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
@@ -109,7 +111,7 @@ class _WelcomeState extends State<WelcomeScreen> {
             ),
           ),
         ),
-        const SizedBox(height: 36),
+        const SizedBox(height: 40),
         const Text(
           'PREVIEW',
           style: TextStyle(
@@ -130,8 +132,8 @@ class _WelcomeState extends State<WelcomeScreen> {
           child: Row(
             children: [
               Container(
-                width: 44,
-                height: 44,
+                width: 40,
+                height: 40,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
                   color: const Color(0xFF4C5FD5),
@@ -254,7 +256,7 @@ class _WelcomeState extends State<WelcomeScreen> {
                       final last = _lastNameController.text.trim();
                       if (first.isEmpty || last.isEmpty) return;
                       await SettingsService().saveName(first, last);
-                      if (!mounted) return;
+                      if (!context.mounted) return;
                       context.go('/home');
                     },
                     footerText: 'You can change it later in Settings.',
