@@ -37,3 +37,35 @@ class FieldLabel extends StatelessWidget {
     );
   }
 }
+
+/// A form that scrolls. Used by the screens that create or edit something.
+class ScrollForm extends StatelessWidget {
+  const ScrollForm({
+    super.key,
+    required this.formKey,
+    required this.hasError,
+    required this.children,
+  });
+
+  final GlobalKey<FormState> formKey;
+  final bool hasError; // true after the user saved with a mistake
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(20),
+      child: Form(
+        key: formKey,
+        // After a mistake, errors go away while the user fixes them
+        autovalidateMode: hasError
+            ? AutovalidateMode.always
+            : AutovalidateMode.disabled,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: children,
+        ),
+      ),
+    );
+  }
+}

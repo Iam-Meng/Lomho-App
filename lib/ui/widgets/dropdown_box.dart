@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../model/category.dart';
+import '../../service/app_services.dart';
 import '../theme/app_colors.dart';
 import 'form_style.dart';
 import 'downward_menu.dart';
@@ -64,6 +66,35 @@ class DropdownBox<T> extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+}
+
+/// A DropdownBox with the categories of Expense or Income, and their icons.
+class CategoryDropdown extends StatelessWidget {
+  const CategoryDropdown({
+    super.key,
+    required this.type,
+    required this.value,
+    required this.onChanged,
+    this.validator,
+  });
+
+  final RecordType type;
+  final Category? value;
+  final ValueChanged<Category> onChanged;
+  final String? Function(Category?)? validator;
+
+  @override
+  Widget build(BuildContext context) {
+    final List<Category> categories = categoryService.getAll(type: type);
+
+    return DropdownBox<Category>(
+      value: value,
+      options: {for (final category in categories) category: category.name},
+      icons: {for (final category in categories) category: category.icon},
+      onChanged: (category) => onChanged(category!),
+      validator: validator,
     );
   }
 }

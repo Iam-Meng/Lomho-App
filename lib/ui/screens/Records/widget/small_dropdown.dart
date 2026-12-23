@@ -4,7 +4,7 @@ import '../../../theme/app_colors.dart';
 import '../../../widgets/error_message.dart';
 import '../../../widgets/downward_menu.dart';
 
-/// One of the small dropdowns of Add Record: Account, Currency and Category.
+/// One of the small dropdowns of Add Record: Account and Currency.
 /// T is the type of the value.
 class SmallDropdown<T> extends StatelessWidget {
   const SmallDropdown({
@@ -21,6 +21,59 @@ class SmallDropdown<T> extends StatelessWidget {
   final Map<T, Widget> options; // each value and how it looks in the list
   final ValueChanged<T> onChanged;
   final String? error; // null means no error
+
+  @override
+  Widget build(BuildContext context) {
+    return SmallBox(
+      label: label,
+      padding: 16, // the open list has the same width as the box
+      error: error,
+      child: DownwardMenu<T>(
+        values: options.keys.toList(growable: false),
+        onSelected: onChanged,
+        itemBuilder: (context, option, select) => InkWell(
+          onTap: select,
+          child: Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
+            child: options[option]!,
+          ),
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: value == null ? const Text('Select') : options[value]!,
+            ),
+            SmallBox.arrow,
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A small box with a label above it and an error below it.
+class SmallBox extends StatelessWidget {
+  const SmallBox({
+    super.key,
+    required this.label,
+    required this.padding,
+    required this.error,
+    this.onTap,
+    required this.child,
+  });
+
+  static const Widget arrow = Icon(
+    Icons.keyboard_arrow_down,
+    color: AppColors.textSecondary,
+    size: 16,
+  );
+
+  final String label;
+  final double padding; // the space on the left and on the right
+  final String? error; // null means no error
+  final VoidCallback? onTap;
+  final Widget child;
 
   @override
   Widget build(BuildContext context) {
@@ -42,45 +95,20 @@ class SmallDropdown<T> extends StatelessWidget {
             ),
           ),
         ),
-        Container(
-          height: 44,
-          // With 16, the open list has the same width as the box
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          decoration: BoxDecoration(
-            color: AppColors.surface,
-            border: Border.all(
-              color: error == null ? AppColors.border : errorColor,
-            ),
-            borderRadius: BorderRadius.circular(10),
-          ),
-          child: DownwardMenu<T>(
-            values: options.keys.toList(growable: false),
-            onSelected: onChanged,
-            itemBuilder: (context, option, select) => InkWell(
-              onTap: select,
-              child: SizedBox(
-                width: double.infinity,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 12,
-                  ),
-                  child: options[option]!,
-                ),
+        InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(10),
+          child: Container(
+            height: 44,
+            padding: EdgeInsets.symmetric(horizontal: padding),
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              border: Border.all(
+                color: error == null ? AppColors.border : errorColor,
               ),
+              borderRadius: BorderRadius.circular(10),
             ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: value == null ? const Text('Select') : options[value]!,
-                ),
-                const Icon(
-                  Icons.keyboard_arrow_down,
-                  color: AppColors.textSecondary,
-                  size: 16,
-                ),
-              ],
-            ),
+            child: child,
           ),
         ),
         if (error != null) ErrorText(error!),

@@ -20,7 +20,7 @@ class AccountService {
     final clean = _validName(name);
     _checkBalance(openingBalance);
     _checkNameFree(clean, exceptId: null);
-    _checkCashAccountAvailable(type, exceptId: null);
+    _checkCashFree(type);
     final account = Account(
       id: _storage.nextId(),
       name: clean,
@@ -48,7 +48,8 @@ class AccountService {
     if (type != AccountType.saving && _storage.hasGoal(id)) {
       throw StateError('An account with a saving goal must stay Saving');
     }
-    _checkCashAccountAvailable(type, exceptId: id);
+    // An account that is already Cash can stay Cash
+    if (type != account.type) _checkCashFree(type);
     renameAccount(id, name);
     account.type = type;
     account.currency = currency;
@@ -70,6 +71,10 @@ class AccountService {
     // ~/ rounds down, so a transfer never creates extra money
     return amount * 100 ~/ SettingsService.exchangeRate;
   }
+
+  /// Some $ and some ៛ together, changed to one currency.
+  int convertBoth(int usd, int khr, Currency to) =>
+      convert(usd, Currency.usd, to) + convert(khr, Currency.khr, to);
 
   /// Moves money to another account, or to the other currency of the
   /// same account. amount is in the currency the money leaves in.
@@ -139,10 +144,14 @@ class AccountService {
   }
 
   /// The $ and the ៛ together, changed to one currency.
-  int getTotalBalance(Currency currency) {
-    return convert(getSubtotal(Currency.usd), Currency.usd, currency) +
-        convert(getSubtotal(Currency.khr), Currency.khr, currency);
-  }
+  int getTotalBalance(Currency currency) => convertBoth(
+    getSubtotal(Currency.usd),
+    getSubtotal(Currency.khr),
+    currency,
+  );
+
+  bool get hasCashAccount =>
+      _storage.accounts.any((account) => account.type == AccountType.cash);
 
   // Only one account can be the default one.
   void _setDefault(Account account, bool isDefault) {
@@ -160,15 +169,10 @@ class AccountService {
     }
   }
 
-  void _checkCashAccountAvailable(
-    AccountType type, {
-    required String? exceptId,
-  }) {
-    if (type != AccountType.cash) return;
-    final exists = _storage.accounts.any(
-      (account) => account.type == AccountType.cash && account.id != exceptId,
-    );
-    if (exists) throw StateError('Only one Cash account is allowed');
+  void _checkCashFree(AccountType type) {
+    if (type == AccountType.cash && hasCashAccount) {
+      throw StateError('Only one Cash account is allowed');
+    }
   }
 
   String _validName(String name) {

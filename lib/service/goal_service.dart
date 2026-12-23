@@ -63,8 +63,7 @@ class GoalService {
     final account = _storage.getAccount(accountId);
     final int usd = account.balanceOf(Currency.usd);
     final int khr = account.balanceOf(Currency.khr);
-    return _accountService.convert(usd, Currency.usd, currency) +
-        _accountService.convert(khr, Currency.khr, currency);
+    return _accountService.convertBoth(usd, khr, currency);
   }
 
   /// Stops counting the goals that reached the target or passed the end.

@@ -44,3 +44,28 @@ class TabButton extends StatelessWidget {
     );
   }
 }
+
+/// The three buttons All, Expense and Income.
+/// Used by Records and the filter panel.
+class TypeTabs extends StatelessWidget {
+  const TypeTabs({super.key, required this.selected, required this.onChanged});
+
+  final String selected; // Expense, Income, or empty for All
+  final ValueChanged<String> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        for (final type in const ['', 'Expense', 'Income'])
+          Expanded(
+            child: TabButton(
+              label: type == '' ? 'All' : type,
+              isSelected: selected == type,
+              onPressed: () => onChanged(type),
+            ),
+          ),
+      ],
+    );
+  }
+}

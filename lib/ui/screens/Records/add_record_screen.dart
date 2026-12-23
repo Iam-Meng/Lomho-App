@@ -1,32 +1,32 @@
 import 'package:flutter/material.dart';
 
-import '../../../../model/account.dart';
-import '../../../../model/calculator.dart';
-import '../../../../model/category.dart';
-import '../../../../model/currency.dart';
-import '../../../../service/app_services.dart';
-import '../../../../service/setting_service.dart';
-import '../../../theme/app_colors.dart';
-import '../../../widgets/date_time_buttons.dart';
-import '../../../widgets/error_message.dart';
-import '../../../widgets/tab_button.dart';
-import 'amount_box.dart';
-import 'calculator_keypad.dart';
-import 'category_picker.dart';
-import 'small_dropdown.dart';
-
-enum _RecordKind { expense, income }
+import '../../../model/account.dart';
+import '../../../model/calculator.dart';
+import '../../../model/category.dart';
+import '../../../model/currency.dart';
+import '../../../service/app_services.dart';
+import '../../../service/setting_service.dart';
+import '../../widgets/date_time_buttons.dart';
+import '../../widgets/error_message.dart';
+import '../../widgets/money_field.dart';
+import '../../widgets/tab_button.dart';
+import 'widget/add_record_header.dart';
+import 'widget/amount_box.dart';
+import 'widget/calculator_keypad.dart';
+import 'widget/category_picker.dart';
+import 'widget/note_box.dart';
+import 'widget/small_dropdown.dart';
 
 /// The screen for a new expense or income.
-class AddRecord extends StatefulWidget {
-  const AddRecord({super.key});
+class AddRecordScreen extends StatefulWidget {
+  const AddRecordScreen({super.key});
 
   @override
-  State<AddRecord> createState() => _AddRecordState();
+  State<AddRecordScreen> createState() => _AddRecordScreenState();
 }
 
-class _AddRecordState extends State<AddRecord> {
-  _RecordKind _kind = _RecordKind.expense;
+class _AddRecordScreenState extends State<AddRecordScreen> {
+  RecordType _type = RecordType.expense;
   Account? _account;
   Category? _category;
   bool _hasError = false; // true when the check button found a mistake
@@ -92,12 +92,11 @@ class _AddRecordState extends State<AddRecord> {
   }
 
   String? _checkAmount() {
-    if (_calculator.amount.isEmpty) return 'Amount is required';
-    if (_calculator.isCalculating) return 'Press = first';
-    final amount = _readAmount();
-    if (amount == null) return 'Enter a number';
-    if (amount <= 0) return 'Amount must be more than 0';
-    return _checkBalance();
+    if (_calculator.isCalculating && _calculator.amount.isNotEmpty) {
+      return 'Press = first';
+    }
+    return amountError(_calculator.amount, _calculator.currency) ??
+        _checkBalance();
   }
 
   // Runs every time the screen updates, so the user sees it while typing
@@ -105,7 +104,7 @@ class _AddRecordState extends State<AddRecord> {
     final amount = _readAmount();
     // After saving, the balance is already lower, so we stop checking
     if (_isSaved || _account == null || amount == null) return null;
-    if (_kind != _RecordKind.expense) return null;
+    if (_type != RecordType.expense) return null;
 
     final balance = accountService.getBalance(
       _account!.id,
@@ -115,12 +114,9 @@ class _AddRecordState extends State<AddRecord> {
     return null;
   }
 
-  RecordType get _recordType =>
-      _kind == _RecordKind.income ? RecordType.income : RecordType.expense;
-
-  void _changeKind(_RecordKind kind) {
+  void _changeType(RecordType type) {
     setState(() {
-      _kind = kind;
+      _type = type;
       _category = null; // Expense and Income have different categories
       _hasError = false;
     });
@@ -143,13 +139,7 @@ class _AddRecordState extends State<AddRecord> {
       category: _category!,
       currency: _calculator.currency,
       amount: _readAmount()!,
-      date: DateTime(
-        _date.year,
-        _date.month,
-        _date.day,
-        _date.hour,
-        _date.minute,
-      ),
+      date: withoutSeconds(_date),
       note: _noteController.text.trim(),
     );
     Navigator.of(context).pop();
@@ -164,7 +154,7 @@ class _AddRecordState extends State<AddRecord> {
       body: SafeArea(
         child: Column(
           children: [
-            _buildHeader(context),
+            AddRecordHeader(onSave: _save),
             _buildTabs(),
             Expanded(child: _buildRecordForm()),
             // Outside the scrolling part, so the amount is always visible
@@ -185,56 +175,17 @@ class _AddRecordState extends State<AddRecord> {
     );
   }
 
-  Widget _buildHeader(BuildContext context) {
-    return Container(
-      height: 58,
-      decoration: const BoxDecoration(
-        color: AppColors.surface,
-        border: Border(bottom: BorderSide(color: AppColors.border)),
-      ),
-      child: Row(
-        children: [
-          IconButton(
-            tooltip: 'Close',
-            onPressed: () => Navigator.of(context).maybePop(),
-            icon: const Icon(Icons.close),
-          ),
-          const Expanded(
-            child: Text(
-              'Add Record',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                color: AppColors.textPrimary,
-                fontSize: 18,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ),
-          IconButton(
-            tooltip: 'Save',
-            onPressed: _save,
-            icon: const Icon(Icons.check),
-            color: AppColors.navy,
-          ),
-        ],
-      ),
-    );
-  }
-
   Widget _buildTabs() {
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
       child: Row(
         children: [
-          for (final kind in _RecordKind.values)
+          for (final type in const [RecordType.expense, RecordType.income])
             Expanded(
               child: TabButton(
-                label: switch (kind) {
-                  _RecordKind.expense => 'Expense',
-                  _RecordKind.income => 'Income',
-                },
-                isSelected: _kind == kind,
-                onPressed: () => _changeKind(kind),
+                label: type == RecordType.expense ? 'Expense' : 'Income',
+                isSelected: _type == type,
+                onPressed: () => _changeType(type),
               ),
             ),
         ],
@@ -261,11 +212,7 @@ class _AddRecordState extends State<AddRecord> {
                       account: _buildOption(account.name),
                   },
                   error: _hasError ? _checkAccount() : null,
-                  onChanged: (account) {
-                    setState(() {
-                      _account = account;
-                    });
-                  },
+                  onChanged: (account) => setState(() => _account = account),
                 ),
               ),
               const SizedBox(width: 8),
@@ -285,62 +232,25 @@ class _AddRecordState extends State<AddRecord> {
               Expanded(
                 flex: 4,
                 child: CategoryPicker(
-                  type: _recordType,
+                  type: _type,
                   value: _category,
                   error: _hasError ? _checkCategory() : null,
-                  onChanged: (category) {
-                    setState(() {
-                      _category = category;
-                    });
-                  },
+                  onChanged: (category) => setState(() => _category = category),
                 ),
               ),
             ],
           ),
           const SizedBox(height: 12),
-          _buildDateAndNote(),
+          DateTimeButtons(
+            value: _date,
+            firstDate: DateTime(2020),
+            lastDate: DateTime(2030, 12, 31),
+            onChanged: (date) => setState(() => _date = date),
+          ),
+          const SizedBox(height: 12),
+          NoteBox(controller: _noteController),
         ],
       ),
-    );
-  }
-
-  // The date, the time and the note. All three tabs use them.
-  Widget _buildDateAndNote() {
-    return Column(
-      children: [
-        DateTimeButtons(
-          value: _date,
-          firstDate: DateTime(2020),
-          lastDate: DateTime(2030, 12, 31),
-          onChanged: (date) {
-            setState(() {
-              _date = date;
-            });
-          },
-        ),
-        const SizedBox(height: 12),
-        TextField(
-          controller: _noteController,
-          minLines: 3,
-          maxLines: 3,
-          maxLength: 100,
-          decoration: InputDecoration(
-            hintText: 'Add note',
-            hintStyle: const TextStyle(color: AppColors.textSecondary),
-            filled: true,
-            fillColor: AppColors.surface,
-            contentPadding: const EdgeInsets.all(14),
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(color: AppColors.border),
-            ),
-            enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(color: AppColors.border),
-            ),
-          ),
-        ),
-      ],
     );
   }
 

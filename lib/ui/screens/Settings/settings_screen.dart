@@ -7,6 +7,7 @@ import '../../../service/setting_service.dart';
 import '../../theme/app_colors.dart';
 import '../../widgets/confirm_dialog.dart';
 import '../../widgets/currency_selector.dart';
+import '../../widgets/title_bar.dart';
 import 'widget/settings_tile.dart';
 
 class SettingsScreen extends StatefulWidget {
@@ -60,13 +61,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        centerTitle: true,
-        title: const Text(
-          'Settings',
-          style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
-        ),
-      ),
+      appBar: titleBar('Settings'),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(20),

@@ -1,10 +1,10 @@
 import 'package:go_router/go_router.dart';
 
-import 'ui/screens/welcome_screen.dart';
+import 'ui/screens/Welcome/welcome_screen.dart';
 import 'ui/screens/Homes/home_screen.dart';
 import 'ui/screens/Records/record_screen.dart';
 import 'ui/screens/Records/edit_record_screen.dart';
-import 'ui/screens/Records/widget/add_record.dart';
+import 'ui/screens/Records/add_record_screen.dart';
 import 'ui/screens/Settings/settings_screen.dart';
 import 'ui/screens/Settings/edit_profile_screen.dart';
 import 'ui/screens/Accounts/account_screen.dart';
@@ -17,7 +17,7 @@ final router = GoRouter(
   routes: [
     GoRoute(path: '/', builder: (c, s) => const WelcomeScreen()),
     GoRoute(path: '/home', builder: (c, s) => const HomeScreen()),
-    GoRoute(path: '/add-record', builder: (c, s) => const AddRecord()),
+    GoRoute(path: '/add-record', builder: (c, s) => const AddRecordScreen()),
     GoRoute(path: '/records', builder: (c, s) => const RecordScreen()),
     GoRoute(
       path: '/edit-record/:accountId/:recordId',

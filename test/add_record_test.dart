@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:lomho_app/ui/screens/Records/widget/add_record.dart';
+import 'package:lomho_app/ui/screens/Records/add_record_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -157,7 +157,7 @@ void main() {
 }
 
 Future<void> _pumpAddRecord(WidgetTester tester) async {
-  await tester.pumpWidget(const MaterialApp(home: AddRecord()));
+  await tester.pumpWidget(const MaterialApp(home: AddRecordScreen()));
   await tester.pumpAndSettle();
 }
 

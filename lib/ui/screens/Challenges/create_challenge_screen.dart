@@ -6,13 +6,13 @@ import '../../../model/challenge.dart';
 import '../../../model/currency.dart';
 import '../../../service/app_services.dart';
 import '../../../service/setting_service.dart';
-import '../../theme/app_colors.dart';
-import '../../widgets/currency_selector.dart';
 import '../../widgets/date_time_buttons.dart';
 import '../../widgets/dropdown_box.dart';
 import '../../widgets/error_message.dart';
 import '../../widgets/form_style.dart';
 import '../../widgets/money_field.dart';
+import '../../widgets/title_bar.dart';
+import 'widget/type_cards.dart';
 
 /// The form for a new challenge. It has two types:
 /// Saving Budget is a limit for one category until the end date.
@@ -115,10 +115,9 @@ class _CreateChallengeScreenState extends State<CreateChallengeScreen> {
   }
 
   String? _validateLimit(String? value) {
-    if (value!.isEmpty) return 'Amount is required';
-    final int? limit = _currency.parse(value);
-    if (limit == null) return 'Enter a number';
-    if (limit <= 0) return 'Amount must be more than 0';
+    final String? error = amountError(value!, _currency);
+    if (error != null) return error;
+    final int limit = _currency.parse(value)!;
     if (_isGoal) return _validateTarget(limit);
     if (_category == null) return null;
 
@@ -163,19 +162,17 @@ class _CreateChallengeScreenState extends State<CreateChallengeScreen> {
         end: _end,
         note: _noteController.text,
       );
-      Navigator.of(context).pop();
-      return;
+    } else {
+      challengeService.createChallenge(
+        name: _nameController.text,
+        category: _category!,
+        currency: _currency,
+        limit: _currency.parse(_limitController.text)!,
+        now: now,
+        end: _end,
+        note: _noteController.text,
+      );
     }
-
-    challengeService.createChallenge(
-      name: _nameController.text,
-      category: _category!,
-      currency: _currency,
-      limit: _currency.parse(_limitController.text)!,
-      now: now,
-      end: _end,
-      note: _noteController.text,
-    );
     Navigator.of(context).pop();
   }
 
@@ -184,184 +181,77 @@ class _CreateChallengeScreenState extends State<CreateChallengeScreen> {
     final DateTime today = DateTime.now();
 
     return Scaffold(
-      appBar: AppBar(
-        centerTitle: true,
-        title: const Text(
-          'Create Challenge',
-          style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
-        ),
-      ),
+      appBar: titleBar('Create Challenge'),
       body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(20),
-          child: Form(
-            key: _formKey,
-            // After a mistake, errors go away while the user fixes them
-            autovalidateMode: _hasError
-                ? AutovalidateMode.always
-                : AutovalidateMode.disabled,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const FieldLabel('Choose challenge type'),
-                Row(
-                  children: [
-                    _buildTypeCard(
-                      isGoal: false,
-                      icon: Icons.receipt_long_outlined,
-                      title: 'Saving Budget',
-                      details: 'Spending limit',
-                    ),
-                    const SizedBox(width: 12),
-                    _buildTypeCard(
-                      isGoal: true,
-                      icon: Icons.savings_outlined,
-                      title: 'Saving Goal',
-                      details: 'Target to save',
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                const FieldLabel('Name *'),
-                TextFormField(
-                  controller: _nameController,
-                  maxLength: 20,
-                  decoration: boxDecoration(
-                    _isGoal ? 'e.g. New laptop' : 'e.g. Eat at home',
-                  ).copyWith(counterText: ''), // no 0/20, so all spaces match
-                  validator: _validateName,
-                ),
-                const SizedBox(height: 16),
-                if (_isGoal) ..._buildAccount() else ..._buildCategory(),
-                const SizedBox(height: 16),
-                FieldLabel(_isGoal ? 'Target *' : 'Limit *'),
-                Row(
-                  // The buttons stay on the line of the amount text,
-                  // also when an error shows below the box
-                  crossAxisAlignment: CrossAxisAlignment.baseline,
-                  textBaseline: TextBaseline.alphabetic,
-                  children: [
-                    Expanded(
-                      child: MoneyField(
-                        controller: _limitController,
-                        currency: _currency,
-                        validator: _validateLimit,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    CurrencySelector(
-                      selected: _currency,
-                      onChanged: _changeCurrency,
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                const FieldLabel('End date and time *'),
-                DateTimeButtons(
-                  value: _end,
-                  firstDate: DateTime(today.year, today.month, today.day),
-                  lastDate: DateTime(today.year + 5, 12, 31),
-                  onChanged: (end) {
-                    setState(() {
-                      _end = end;
-                    });
-                  },
-                ),
-                if (_hasError && !_end.isAfter(DateTime.now()))
-                  const ErrorText('Choose a time after now', left: 16),
-                const SizedBox(height: 16),
-                const FieldLabel('Note'),
-                TextFormField(
-                  controller: _noteController,
-                  minLines: 3, // the same size as in Add Record
-                  maxLines: 3,
-                  decoration: boxDecoration('Add note'),
-                ),
-                const SizedBox(height: 32),
-                Center(
-                  child: FilledButton(
-                    onPressed: _create,
-                    style: FilledButton.styleFrom(
-                      // Half of the screen width, the same as in Account
-                      fixedSize: Size(MediaQuery.sizeOf(context).width / 2, 52),
-                    ),
-                    child: const Text('Create'),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  List<Widget> _buildCategory() {
-    return [
-      const FieldLabel('Select Category *'),
-      DropdownBox<Category>(
-        value: _category,
-        options: {
-          for (final category in categoryService.getAll())
-            if (category.type == RecordType.expense) category: category.name,
-        },
-        icons: {
-          for (final category in categoryService.getAll())
-            category: category.icon,
-        },
-        onChanged: (category) {
-          setState(() {
-            _category = category;
-          });
-        },
-        validator: _validateCategory,
-      ),
-    ];
-  }
-
-  List<Widget> _buildAccount() {
-    return [
-      const FieldLabel('Saving Account *'),
-      DropdownBox<String>(
-        value: _accountId,
-        options: _savingAccounts(),
-        onChanged: (accountId) {
-          setState(() {
-            _accountId = accountId;
-          });
-        },
-        validator: _validateAccount,
-      ),
-    ];
-  }
-
-  // One of the two cards the user can choose. The chosen one is dark.
-  Widget _buildTypeCard({
-    required bool isGoal,
-    required IconData icon,
-    required String title,
-    required String details,
-  }) {
-    final bool isSelected = _isGoal == isGoal;
-
-    return Expanded(
-      child: OutlinedButton(
-        onPressed: () => _changeType(isGoal),
-        style: OutlinedButton.styleFrom(
-          padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 8),
-          foregroundColor: isSelected ? Colors.white : AppColors.textPrimary,
-          backgroundColor: isSelected ? AppColors.navy : AppColors.surface,
-          side: const BorderSide(color: AppColors.border),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-          ),
-        ),
-        child: Column(
+        child: ScrollForm(
+          formKey: _formKey,
+          hasError: _hasError,
           children: [
-            Icon(icon, size: 28),
-            const SizedBox(height: 6),
-            Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
-            Text(details, style: const TextStyle(fontSize: 12)),
+            const FieldLabel('Choose challenge type'),
+            TypeCards(isGoal: _isGoal, onChanged: _changeType),
+            const SizedBox(height: 16),
+            const FieldLabel('Name *'),
+            TextFormField(
+              controller: _nameController,
+              maxLength: 20,
+              decoration: boxDecoration(
+                _isGoal ? 'e.g. New laptop' : 'e.g. Eat at home',
+              ).copyWith(counterText: ''), // no 0/20, so all spaces match
+              validator: _validateName,
+            ),
+            const SizedBox(height: 16),
+            FieldLabel(_isGoal ? 'Saving Account *' : 'Select Category *'),
+            if (_isGoal)
+              DropdownBox<String>(
+                value: _accountId,
+                options: _savingAccounts(),
+                onChanged: (id) => setState(() => _accountId = id),
+                validator: _validateAccount,
+              )
+            else
+              CategoryDropdown(
+                type: RecordType.expense,
+                value: _category,
+                onChanged: (category) => setState(() => _category = category),
+                validator: _validateCategory,
+              ),
+            const SizedBox(height: 16),
+            FieldLabel(_isGoal ? 'Target *' : 'Limit *'),
+            MoneyRow(
+              controller: _limitController,
+              currency: _currency,
+              validator: _validateLimit,
+              onCurrencyChanged: _changeCurrency,
+            ),
+            const SizedBox(height: 16),
+            const FieldLabel('End date and time *'),
+            DateTimeButtons(
+              value: _end,
+              firstDate: DateTime(today.year, today.month, today.day),
+              lastDate: DateTime(today.year + 5, 12, 31),
+              onChanged: (end) => setState(() => _end = end),
+            ),
+            if (_hasError && !_end.isAfter(DateTime.now()))
+              const ErrorText('Choose a time after now', left: 16),
+            const SizedBox(height: 16),
+            const FieldLabel('Note'),
+            TextFormField(
+              controller: _noteController,
+              minLines: 3, // the same size as in Add Record
+              maxLines: 3,
+              decoration: boxDecoration('Add note'),
+            ),
+            const SizedBox(height: 32),
+            Center(
+              child: FilledButton(
+                onPressed: _create,
+                style: FilledButton.styleFrom(
+                  // Half of the screen width, the same as in Account
+                  fixedSize: Size(MediaQuery.sizeOf(context).width / 2, 52),
+                ),
+                child: const Text('Create'),
+              ),
+            ),
           ],
         ),
       ),

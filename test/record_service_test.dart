@@ -1,5 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lomho_app/model/category.dart';
 import 'package:lomho_app/model/currency.dart';
+import 'package:lomho_app/model/record_filter.dart';
 import 'package:lomho_app/service/account_service.dart';
 import 'package:lomho_app/service/record_service.dart';
 import 'package:lomho_app/service/storage_service.dart';
@@ -16,6 +18,30 @@ void main() {
     final storage = StorageService();
     accounts = AccountService(storage);
     records = RecordService(storage);
+  });
+
+  test('the total of a month converts only once', () {
+    final cash = accounts.createAccount(
+      'Cash',
+      openingBalance: const {Currency.usd: 5000, Currency.khr: 5000},
+    );
+    final day = DateTime(2026, 12, 1);
+    void spend(Currency currency, int amount) => records.addRecord(
+      accountId: cash.id,
+      category: food,
+      currency: currency,
+      amount: amount,
+      date: day,
+    );
+    spend(Currency.usd, 100);
+    spend(Currency.khr, 30); // less than 1 cent
+    spend(Currency.khr, 30); // together they are 1 cent
+    int total(RecordType type, RecordFilter filter) =>
+        records.getMonthTotal(type, day, filter, Currency.usd);
+
+    expect(total(RecordType.expense, const RecordFilter()), 101);
+    expect(total(RecordType.income, const RecordFilter()), 0);
+    expect(total(RecordType.expense, const RecordFilter(currency: 'USD')), 100);
   });
 
   test('editing a record can move it to another account', () {

@@ -1,15 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../model/category.dart';
 import '../../../model/currency.dart';
-import '../../../service/app_services.dart';
+import '../../../model/record_filter.dart';
 import '../../../service/setting_service.dart';
-import '../../theme/app_colors.dart';
+import '../../widgets/home_navigation.dart';
 import '../../widgets/tab_button.dart';
-import '../Homes/widget/home_navigation.dart';
+import '../../widgets/title_bar.dart';
 import 'widget/month_filter_row.dart';
-import 'widget/record_filter_sheet.dart';
+import 'widget/month_summary.dart';
 import 'widget/record_list.dart';
 
 /// The history of all expenses and incomes, one month at a time.
@@ -48,13 +47,7 @@ class _RecordScreenState extends State<RecordScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        centerTitle: true,
-        title: const Text(
-          'Records',
-          style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
-        ),
-      ),
+      appBar: titleBar('Records'),
       body: Column(
         children: [
           Padding(
@@ -69,25 +62,18 @@ class _RecordScreenState extends State<RecordScreen> {
           ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 17),
-            child: Row(
-              children: [
-                for (final type in const ['', 'Expense', 'Income'])
-                  Expanded(
-                    child: TabButton(
-                      label: type == '' ? 'All' : type,
-                      isSelected: _filter.type == type,
-                      onPressed: () {
-                        setState(() {
-                          _filter = _filter.withType(type);
-                        });
-                      },
-                    ),
-                  ),
-              ],
+            child: TypeTabs(
+              selected: _filter.type,
+              onChanged: (type) =>
+                  setState(() => _filter = _filter.withType(type)),
             ),
           ),
           const SizedBox(height: 12),
-          _buildMonthlySummary(),
+          MonthSummary(
+            month: _month,
+            filter: _filter,
+            defaultCurrency: _summaryCurrency,
+          ),
           Expanded(
             child: SingleChildScrollView(
               child: RecordList(
@@ -102,96 +88,6 @@ class _RecordScreenState extends State<RecordScreen> {
       bottomNavigationBar: HomeNavigation(
         selectedIndex: 3,
         onRecordAdded: () => setState(() {}),
-      ),
-    );
-  }
-
-  Widget _buildMonthlySummary() {
-    final currency = _filter.currency.isEmpty
-        ? _summaryCurrency
-        : Currency.values.byName(_filter.currency.toLowerCase());
-    var income = 0;
-    var expense = 0;
-
-    for (final account in accountService.getAll()) {
-      for (final record in recordService.getRecordsByMonth(
-        account.id,
-        _month.year,
-        _month.month,
-      )) {
-        if (!_filter.matches(record, account)) continue;
-        final amount = accountService.convert(
-          record.amount,
-          record.currency,
-          currency,
-        );
-        if (record.type == RecordType.income) {
-          income += amount;
-        } else {
-          expense += amount;
-        }
-      }
-    }
-
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
-      child: Row(
-        children: [
-          Expanded(child: _summaryItem('Expense', currency.format(expense))),
-          const SizedBox(width: 8),
-          Expanded(child: _summaryItem('Income', currency.format(income))),
-          const SizedBox(width: 8),
-          Expanded(
-            child: _summaryItem(
-              'Total',
-              _formatAmount(currency, income - expense),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  String _formatAmount(Currency currency, int amount) {
-    if (amount < 0) return '-${currency.format(-amount)}';
-    return currency.format(amount);
-  }
-
-  Widget _summaryItem(String label, String amount) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: AppColors.border),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              color: AppColors.textSecondary,
-              fontSize: 11,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-          const SizedBox(height: 4),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: Text(
-              amount,
-              style: const TextStyle(
-                color: AppColors.textPrimary,
-                fontSize: 14,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ),
-        ],
       ),
     );
   }

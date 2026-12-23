@@ -2,6 +2,10 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
 
+/// Records are saved with the hour and minute, but no seconds.
+DateTime withoutSeconds(DateTime date) =>
+    DateTime(date.year, date.month, date.day, date.hour, date.minute);
+
 /// The date button and the time button, side by side.
 /// They open the calendar and the time dialog, then give back the new value.
 /// Used by Add Record and Create Challenge.

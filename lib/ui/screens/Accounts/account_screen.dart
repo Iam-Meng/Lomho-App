@@ -3,7 +3,8 @@ import 'package:go_router/go_router.dart';
 
 import '../../../service/app_services.dart';
 import '../../theme/app_colors.dart';
-import '../Homes/widget/home_navigation.dart';
+import '../../widgets/home_navigation.dart';
+import '../../widgets/title_bar.dart';
 import 'widget/account_card.dart';
 
 /// The list of all accounts.
@@ -27,13 +28,7 @@ class _AccountScreenState extends State<AccountScreen> {
     final accounts = accountService.getAll();
 
     return Scaffold(
-      appBar: AppBar(
-        centerTitle: true,
-        title: const Text(
-          'Account',
-          style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
-        ),
-      ),
+      appBar: titleBar('Account'),
       body: SafeArea(
         child: Column(
           children: [

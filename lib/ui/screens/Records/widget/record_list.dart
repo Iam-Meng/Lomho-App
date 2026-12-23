@@ -4,9 +4,9 @@ import 'package:intl/intl.dart';
 import '../../../../model/account.dart';
 import '../../../../model/category.dart';
 import '../../../../model/record.dart';
+import '../../../../model/record_filter.dart';
 import '../../../../service/app_services.dart';
 import '../../../theme/app_colors.dart';
-import 'record_filter_sheet.dart';
 import 'record_tile.dart';
 
 /// The records of one month, newest first, with a title for each day.

@@ -56,6 +56,24 @@ void main() {
     test('T03 duplicate name fails (ignoring case)', () {
       expect(() => accounts.createAccount('CASH'), throwsStateError);
     });
+    test('an old second Cash account can still be edited', () {
+      for (final id in ['a', 'b']) {
+        storage.accounts.add(Account(id: id, name: id, type: AccountType.cash));
+      }
+      void update(String id, AccountType type) => accounts.updateAccount(
+        id,
+        name: 'New $id',
+        balance: const {},
+        type: type,
+        currency: Currency.usd,
+        isDefault: false,
+      );
+      update('b', AccountType.cash);
+      expect(storage.getAccount('b').name, 'New b');
+      // Changing to Cash is still refused
+      expect(() => update(cash.id, AccountType.cash), throwsStateError);
+    });
+
     test('only one Cash account can be created or selected', () {
       accounts.createAccount('Wallet', type: AccountType.cash);
       expect(

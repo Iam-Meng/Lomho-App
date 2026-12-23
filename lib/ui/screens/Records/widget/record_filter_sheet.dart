@@ -3,59 +3,14 @@ import 'package:flutter/material.dart';
 import '../../../../model/account.dart';
 import '../../../../model/category.dart';
 import '../../../../model/currency.dart';
-import '../../../../model/record.dart';
+import '../../../../model/record_filter.dart';
 import '../../../../service/app_services.dart';
 import '../../../theme/app_colors.dart';
 import '../../../widgets/button_pair.dart';
 import '../../../widgets/dropdown_box.dart';
 import '../../../widgets/form_style.dart';
 import '../../../widgets/tab_button.dart';
-import 'category_picker.dart';
-
-/// What the user chose in the filter. An empty text means "All".
-class RecordFilter {
-  const RecordFilter({
-    this.type = '',
-    this.category = '',
-    this.accountType = '',
-    this.account = '',
-    this.currency = '',
-  });
-
-  final String type; // Expense or Income
-  final String category; // for example Food
-  final String accountType; // for example Saving
-  final String account; // for example ABA
-  final String currency; // USD or KHR
-
-  RecordFilter withType(String newType) => RecordFilter(
-    type: newType,
-    category: category,
-    accountType: accountType,
-    account: account,
-    currency: currency,
-  );
-
-  /// For example: Food, Cash, USD
-  String get text {
-    final List<String> chosen = [];
-    for (final choice in [type, category, accountType, account, currency]) {
-      if (choice != '') chosen.add(choice);
-    }
-    return chosen.join(', ');
-  }
-
-  /// Checks everything but the type: the totals of Records need both types.
-  bool matches(MoneyRecord record, Account from) {
-    if (category != '' && record.category.name != category) return false;
-    if (accountType != '' && from.type.label != accountType) return false;
-    if (account != '' && from.name != account) return false;
-    if (currency != '' && record.currency.name.toUpperCase() != currency) {
-      return false;
-    }
-    return true;
-  }
-}
+import 'category_sheet.dart';
 
 /// The panel that opens from the filter button of Home and Records.
 /// It closes with the new RecordFilter, or null if the user changes nothing.
@@ -166,17 +121,9 @@ class _RecordFilterSheetState extends State<RecordFilterSheet> {
           mainAxisSize: MainAxisSize.min,
           children: [
             if (widget.showType) ...[
-              Row(
-                children: [
-                  for (final type in const ['', 'Expense', 'Income'])
-                    Expanded(
-                      child: TabButton(
-                        label: type == '' ? 'All' : type,
-                        isSelected: _type == type,
-                        onPressed: () => setState(() => _type = type),
-                      ),
-                    ),
-                ],
+              TypeTabs(
+                selected: _type,
+                onChanged: (type) => setState(() => _type = type),
               ),
               const SizedBox(height: 16),
             ],

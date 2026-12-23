@@ -2,7 +2,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../model/currency.dart';
+import 'currency_selector.dart';
 import 'form_style.dart';
+
+/// Checks an amount the user typed. null means no error.
+String? amountError(String text, Currency currency) {
+  if (text.isEmpty) return 'Amount is required';
+  final int? amount = currency.parse(text);
+  if (amount == null) return 'Enter a number';
+  if (amount <= 0) return 'Amount must be more than 0';
+  return null;
+}
 
 /// A box where the user can only type an amount of money.
 class MoneyField extends StatelessWidget {
@@ -32,6 +42,43 @@ class MoneyField extends StatelessWidget {
       ],
       decoration: boxDecoration(currency.name.toUpperCase()), // USD or KHR
       validator: validator,
+    );
+  }
+}
+
+/// A MoneyField with the $ and ៛ buttons next to it.
+class MoneyRow extends StatelessWidget {
+  const MoneyRow({
+    super.key,
+    required this.controller,
+    required this.currency,
+    required this.validator,
+    required this.onCurrencyChanged,
+  });
+
+  final TextEditingController controller;
+  final Currency currency;
+  final String? Function(String?) validator;
+  final ValueChanged<Currency> onCurrencyChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      // The buttons stay on the line of the amount text,
+      // also when an error shows below the box
+      crossAxisAlignment: CrossAxisAlignment.baseline,
+      textBaseline: TextBaseline.alphabetic,
+      children: [
+        Expanded(
+          child: MoneyField(
+            controller: controller,
+            currency: currency,
+            validator: validator,
+          ),
+        ),
+        const SizedBox(width: 12),
+        CurrencySelector(selected: currency, onChanged: onCurrencyChanged),
+      ],
     );
   }
 }

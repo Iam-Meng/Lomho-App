@@ -10,7 +10,7 @@ import 'package:lomho_app/service/challenge_service.dart';
 import 'package:lomho_app/service/record_service.dart';
 import 'package:lomho_app/service/storage_service.dart';
 import 'package:lomho_app/ui/screens/Homes/home_screen.dart';
-import 'package:lomho_app/ui/screens/welcome_screen.dart';
+import 'package:lomho_app/ui/screens/Welcome/welcome_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'test_data.dart' show openingMoney;

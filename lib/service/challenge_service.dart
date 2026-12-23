@@ -87,41 +87,32 @@ class ChallengeService {
         }
       }
     }
-    return _accountService.convert(usd, Currency.usd, currency) +
-        _accountService.convert(khr, Currency.khr, currency);
+    return _accountService.convertBoth(usd, khr, currency);
   }
 
+  int _countSpent(Challenge challenge) => getSpent(
+    challenge.category,
+    challenge.start,
+    challenge.end,
+    challenge.currency,
+  );
+
+  /// The money spent. A finished challenge keeps its last amount.
   int getChallengeSpent(Challenge challenge, DateTime now) {
-    if (challenge.completedSpent != null) return challenge.completedSpent!;
-    if (challenge.isOver(now)) {
-      challenge.completedSpent = getSpent(
-        challenge.category,
-        challenge.start,
-        challenge.end,
-        challenge.currency,
-      );
+    if (challenge.completedSpent == null && challenge.isOver(now)) {
+      challenge.completedSpent = _countSpent(challenge);
       _storage.save();
-      return challenge.completedSpent!;
     }
-    final spent = getSpent(
-      challenge.category,
-      challenge.start,
-      challenge.end,
-      challenge.currency,
-    );
-    return spent;
+    return challenge.completedSpent ?? _countSpent(challenge);
   }
 
+  /// Saves the last amount of every challenge that is over.
+  /// Called before the records change.
   void freezeCompletedChallenges(DateTime now, {bool persist = true}) {
     bool changed = false;
     for (final challenge in _storage.challenges) {
       if (challenge.completedSpent != null || !challenge.isOver(now)) continue;
-      challenge.completedSpent = getSpent(
-        challenge.category,
-        challenge.start,
-        challenge.end,
-        challenge.currency,
-      );
+      challenge.completedSpent = _countSpent(challenge);
       changed = true;
     }
     if (changed && persist) _storage.save();

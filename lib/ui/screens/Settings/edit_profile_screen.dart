@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../service/setting_service.dart';
 import '../../widgets/button_pair.dart';
 import '../../widgets/name_form.dart';
+import '../../widgets/title_bar.dart';
 
 class EditProfileScreen extends StatefulWidget {
   const EditProfileScreen({super.key});
@@ -56,13 +57,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        centerTitle: true,
-        title: const Text(
-          'Edit Profile',
-          style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
-        ),
-      ),
+      appBar: titleBar('Edit Profile'),
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(20),

@@ -6,7 +6,7 @@ import 'package:lomho_app/model/category.dart';
 import 'package:lomho_app/model/currency.dart';
 import 'package:lomho_app/router.dart';
 import 'package:lomho_app/service/app_services.dart';
-import 'package:lomho_app/ui/screens/Records/widget/add_record.dart';
+import 'package:lomho_app/ui/screens/Records/add_record_screen.dart';
 import 'package:lomho_app/ui/widgets/dropdown_box.dart';
 import 'package:lomho_app/ui/widgets/money_field.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -56,7 +56,7 @@ void main() {
     expect(find.text('Press = first'), findsOneWidget);
     await pressKeys(tester, '=');
     expect(find.text('Press = first'), findsNothing);
-    expect(find.byType(AddRecord), findsOneWidget); // nothing was saved
+    expect(find.byType(AddRecordScreen), findsOneWidget); // nothing was saved
   });
 
   testWidgets('R2 an expense is saved with its note and date', (tester) async {
@@ -82,7 +82,7 @@ void main() {
     await tester.pump();
     expect(find.text('Not enough balance'), findsNothing);
     await tester.pumpAndSettle();
-    expect(find.byType(AddRecord), findsNothing);
+    expect(find.byType(AddRecordScreen), findsNothing);
 
     final record = cash.records.single;
     expect(record.category.name, 'Food');

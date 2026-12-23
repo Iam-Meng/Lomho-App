@@ -6,7 +6,8 @@ import '../../../model/saving_goal.dart';
 import '../../../service/app_services.dart';
 import '../../theme/app_colors.dart';
 import '../../widgets/confirm_dialog.dart';
-import '../Homes/widget/home_navigation.dart';
+import '../../widgets/home_navigation.dart';
+import '../../widgets/title_bar.dart';
 import 'widget/challenge_card.dart';
 import 'widget/goal_card.dart';
 
@@ -56,12 +57,8 @@ class _ChallengeScreenState extends State<ChallengeScreen> {
     final List<SavingGoal> goals = goalService.getAll();
 
     return Scaffold(
-      appBar: AppBar(
-        centerTitle: true,
-        title: const Text(
-          'Challenges',
-          style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
-        ),
+      appBar: titleBar(
+        'Challenges',
         actions: [
           TextButton(onPressed: _create, child: const Text('Create')),
           const SizedBox(width: 8),

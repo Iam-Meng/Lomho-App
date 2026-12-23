@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../theme/app_colors.dart';
+import '../theme/app_colors.dart';
 
+/// The bar at the bottom of Home, Account, Records and Challenge.
 class HomeNavigation extends StatelessWidget {
   const HomeNavigation({
     super.key,

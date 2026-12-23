@@ -12,6 +12,7 @@ import '../../widgets/dropdown_box.dart';
 import '../../widgets/error_message.dart';
 import '../../widgets/form_style.dart';
 import '../../widgets/money_field.dart';
+import '../../widgets/title_bar.dart';
 
 /// Used for both Create New Account and Edit Bank Account.
 class AccountFormScreen extends StatefulWidget {
@@ -30,6 +31,7 @@ class _AccountFormScreenState extends State<AccountFormScreen> {
   final TextEditingController _usdController = TextEditingController();
   final TextEditingController _khrController = TextEditingController();
   AccountType? _type; // null until the user chooses one
+  AccountType? _oldType; // the type before editing, null for a new account
   bool _isDefault = false;
   Currency _currency = Currency.usd;
 
@@ -62,6 +64,7 @@ class _AccountFormScreenState extends State<AccountFormScreen> {
     _usdController.text = Currency.usd.formatNumber(usd);
     _khrController.text = Currency.khr.formatNumber(khr);
     _type = account.type;
+    _oldType = account.type;
     _isDefault = account.isDefault;
     _currency = account.currency;
   }
@@ -95,12 +98,10 @@ class _AccountFormScreenState extends State<AccountFormScreen> {
 
   String? _validateType(AccountType? type) {
     if (type == null) return 'Account type is required';
+    // An account that is already Cash can stay Cash
     if (type == AccountType.cash &&
-        accountService.getAll().any(
-          (account) =>
-              account.type == AccountType.cash &&
-              account.id != widget.accountId,
-        )) {
+        type != _oldType &&
+        accountService.hasCashAccount) {
       return 'Only one Cash account is allowed';
     }
     if (type != AccountType.saving &&
@@ -167,101 +168,78 @@ class _AccountFormScreenState extends State<AccountFormScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        centerTitle: true,
-        title: Text(
-          _isEditing ? 'Edit Account' : 'Create Account',
-          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
-        ),
-      ),
+      appBar: titleBar(_isEditing ? 'Edit Account' : 'Create Account'),
       body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(20),
-          child: Form(
-            key: _formKey,
-            // After a mistake, errors go away while the user fixes them
-            autovalidateMode: _hasError
-                ? AutovalidateMode.always
-                : AutovalidateMode.disabled,
-            child: Column(
+        child: ScrollForm(
+          formKey: _formKey,
+          hasError: _hasError,
+          children: [
+            const FieldLabel('Name *'),
+            TextFormField(
+              controller: _nameController,
+              maxLength: 20,
+              decoration: boxDecoration('e.g. ABA'),
+              validator: _validateName,
+            ),
+            const SizedBox(height: 16),
+            const FieldLabel('Balance'),
+            Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const FieldLabel('Name *'),
-                TextFormField(
-                  controller: _nameController,
-                  maxLength: 20,
-                  decoration: boxDecoration('e.g. ABA'),
-                  validator: _validateName,
+                Expanded(
+                  child: MoneyField(
+                    controller: _usdController,
+                    currency: Currency.usd,
+                    validator: _validateBalance,
+                  ),
                 ),
-                const SizedBox(height: 16),
-                const FieldLabel('Balance'),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      child: MoneyField(
-                        controller: _usdController,
-                        currency: Currency.usd,
-                        validator: _validateBalance,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: MoneyField(
-                        controller: _khrController,
-                        currency: Currency.khr,
-                        validator: _validateBalance,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                const FieldLabel('Account Type *'),
-                DropdownBox<AccountType>(
-                  value: _type,
-                  options: {
-                    for (final type in AccountType.values) type: type.label,
-                  },
-                  onChanged: (value) => _type = value,
-                  validator: _validateType,
-                ),
-                const SizedBox(height: 16),
-                const FieldLabel('Default and Currency'),
-                Row(
-                  children: [
-                    Expanded(
-                      child: DropdownBox<bool>(
-                        value: _isDefault,
-                        options: const {true: 'Default', false: 'Not Default'},
-                        onChanged: (value) => _isDefault = value!,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    CurrencySelector(
-                      selected: _currency,
-                      onChanged: (currency) {
-                        setState(() {
-                          _currency = currency;
-                        });
-                      },
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 32),
-                ButtonPair(
-                  leftLabel: _isEditing ? 'Delete' : 'Discard',
-                  leftColor: _isEditing
-                      ? AppColors.expense
-                      : AppColors.textPrimary,
-                  onLeft: _isEditing
-                      ? _delete
-                      : () => Navigator.of(context).pop(),
-                  rightLabel: 'Save',
-                  onRight: _save,
+                const SizedBox(width: 12),
+                Expanded(
+                  child: MoneyField(
+                    controller: _khrController,
+                    currency: Currency.khr,
+                    validator: _validateBalance,
+                  ),
                 ),
               ],
             ),
-          ),
+            const SizedBox(height: 16),
+            const FieldLabel('Account Type *'),
+            DropdownBox<AccountType>(
+              value: _type,
+              options: {
+                for (final type in AccountType.values) type: type.label,
+              },
+              onChanged: (value) => _type = value,
+              validator: _validateType,
+            ),
+            const SizedBox(height: 16),
+            const FieldLabel('Default and Currency'),
+            Row(
+              children: [
+                Expanded(
+                  child: DropdownBox<bool>(
+                    value: _isDefault,
+                    options: const {true: 'Default', false: 'Not Default'},
+                    onChanged: (value) => _isDefault = value!,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                CurrencySelector(
+                  selected: _currency,
+                  onChanged: (currency) => setState(() => _currency = currency),
+                ),
+              ],
+            ),
+            const SizedBox(height: 32),
+            ButtonPair(
+              leftLabel: _isEditing ? 'Delete' : 'Discard',
+              leftColor: _isEditing ? AppColors.expense : AppColors.textPrimary,
+              onLeft: _isEditing ? _delete : () => Navigator.of(context).pop(),
+              rightLabel: 'Save',
+              onRight: _save,
+            ),
+          ],
         ),
       ),
     );
