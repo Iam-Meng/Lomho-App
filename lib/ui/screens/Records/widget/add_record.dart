@@ -322,6 +322,7 @@ class _AddRecordState extends State<AddRecord> {
           controller: _noteController,
           minLines: 3,
           maxLines: 3,
+          maxLength: 100,
           decoration: InputDecoration(
             hintText: 'Add note',
             hintStyle: const TextStyle(color: AppColors.textSecondary),

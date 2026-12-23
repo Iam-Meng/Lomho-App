@@ -38,6 +38,14 @@ void main() {
     expect(find.text('Transfer'), findsNothing);
   });
 
+  testWidgets('amount display can be selected', (tester) async {
+    await _pumpAddRecord(tester);
+    await tester.longPress(find.text('Enter Amount'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Copy'), findsOneWidget);
+  });
+
   testWidgets('pending calculator operation is visible while typing', (
     tester,
   ) async {

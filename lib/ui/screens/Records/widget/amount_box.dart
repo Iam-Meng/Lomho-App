@@ -55,7 +55,7 @@ class AmountBox extends StatelessWidget {
                 Row(
                   children: [
                     Expanded(
-                      child: Text(
+                      child: SelectableText(
                         text.isEmpty ? 'Enter Amount' : text,
                         textAlign: TextAlign.center,
                         style: TextStyle(
