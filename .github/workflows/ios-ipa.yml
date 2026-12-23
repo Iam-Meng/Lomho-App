@@ -1,0 +1,46 @@
+name: Build unsigned iOS IPA
+
+on: [workflow_dispatch]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Get Flutter dependencies
+        run: flutter pub get
+
+      - name: Build unsigned iOS app
+        run: flutter build ios --release --no-codesign
+
+      - name: Package unsigned IPA
+        shell: bash
+        run: |
+          set -euo pipefail
+          app_path="build/ios/iphoneos/Runner.app"
+          test -d "$app_path"
+
+          staging_dir="$RUNNER_TEMP/unsigned-ipa"
+          mkdir -p "$staging_dir/Payload"
+          ditto "$app_path" "$staging_dir/Payload/Runner.app"
+          ditto -c -k --sequesterRsrc --keepParent \
+            "$staging_dir/Payload" \
+            "$GITHUB_WORKSPACE/Lomho-unsigned.ipa"
+
+      - name: Upload unsigned IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: Lomho-ipa
+          path: Lomho-unsigned.ipa
+          if-no-files-found: error
