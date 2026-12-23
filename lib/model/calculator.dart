@@ -55,6 +55,7 @@ class Calculator {
       _startNewNumber = false;
     } else if (amount.isNotEmpty) {
       amount = amount.substring(0, amount.length - 1);
+      _startNewNumber = false; // after =, the user can fix the result
     }
   }
 

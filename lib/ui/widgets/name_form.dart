@@ -22,8 +22,12 @@ class NameForm extends StatelessWidget {
   String _buildInitials() {
     final firstName = firstNameController.text.trim();
     final lastName = lastNameController.text.trim();
-    final firstInitial = firstName.isNotEmpty ? firstName[0].toUpperCase() : '';
-    final lastInitial = lastName.isNotEmpty ? lastName[0].toUpperCase() : '';
+    final firstInitial = firstName.isNotEmpty
+        ? firstName.characters.first.toUpperCase()
+        : '';
+    final lastInitial = lastName.isNotEmpty
+        ? lastName.characters.first.toUpperCase()
+        : '';
     return '$firstInitial$lastInitial';
   }
 

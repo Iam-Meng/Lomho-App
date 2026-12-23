@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lomho_app/ui/screens/Homes/home_screen.dart';
+import 'package:lomho_app/ui/screens/Homes/widget/greeting_box.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -33,5 +34,14 @@ void main() {
 
     expect(find.text('KHR: 0 ៛'), findsNWidgets(2));
     expect(find.text('USD: 0.00 \$'), findsOneWidget);
+  });
+
+  testWidgets('a name that starts with an emoji does not crash Home', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const MaterialApp(home: GreetingBox(name: '😀 Lin')),
+    );
+    expect(find.text('😀L'), findsOneWidget);
   });
 }

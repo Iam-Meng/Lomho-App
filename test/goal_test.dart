@@ -152,12 +152,15 @@ void main() {
     await tester.pumpWidget(const LomhoApp());
     await tester.pumpAndSettle();
     await tapText('Create');
-    await tapText('Create Saving Budget');
+    await tapText('Create');
     expect(find.text('Choose a category'), findsOne);
 
-    await tapText('Saving Goal'); // the old errors go away
+    // Changing the type hides the errors, but keeps the name and the note
+    await tester.enterText(find.byType(TextFormField).last, 'My note');
+    await tapText('Saving Goal');
     expect(find.text('Name is required'), findsNothing);
-    await tapText('Create Saving Goal');
+    expect(find.text('My note'), findsOne);
+    await tapText('Create');
     expect(find.text('Name is required'), findsOne);
     expect(find.text('Choose an account'), findsOne);
     expect(find.text('Amount is required'), findsOne);
@@ -171,11 +174,12 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('You already have \$5.00'), findsOne);
     await tester.enterText(find.byType(MoneyField), '20');
-    await tapText('Create Saving Goal');
+    await tapText('Create');
 
     expect(find.text('Laptop'), findsOne);
     expect(find.text('\$5.00 / \$20.00'), findsOne);
     expect(find.text('\$15.00 to go'), findsOne);
+    expect(find.text('Bank  |  My note'), findsOne);
 
     await tester.tap(find.byTooltip('Delete challenge'));
     await tester.pumpAndSettle();
@@ -192,8 +196,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Saving Goal'));
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('Create Saving Goal'));
-    await tester.tap(find.text('Create Saving Goal'));
+    await tester.ensureVisible(find.text('Create'));
+    await tester.tap(find.text('Create'));
     await tester.pumpAndSettle();
     expect(find.text('Create a Saving account first'), findsOne);
   });

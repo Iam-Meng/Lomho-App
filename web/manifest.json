@@ -1,6 +1,6 @@
 {
-    "name": "lomho_app",
-    "short_name": "lomho_app",
+    "name": "Lomho",
+    "short_name": "Lomho",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",

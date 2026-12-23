@@ -61,7 +61,11 @@ class _CreateChallengeScreenState extends State<CreateChallengeScreen> {
 
   void _changeType(bool isGoal) {
     if (isGoal == _isGoal) return;
-    _formKey.currentState!.reset(); // hides the errors of the other type
+    final String name = _nameController.text;
+    final String note = _noteController.text;
+    _formKey.currentState!.reset(); // hides the errors, but empties every box
+    _nameController.text = name;
+    _noteController.text = note;
     setState(() {
       _isGoal = isGoal;
       _hasError = false;
@@ -274,13 +278,14 @@ class _CreateChallengeScreenState extends State<CreateChallengeScreen> {
                   decoration: boxDecoration('Add note'),
                 ),
                 const SizedBox(height: 32),
-                FilledButton(
-                  onPressed: _create,
-                  style: FilledButton.styleFrom(
-                    minimumSize: const Size.fromHeight(52),
-                  ),
-                  child: Text(
-                    _isGoal ? 'Create Saving Goal' : 'Create Saving Budget',
+                Center(
+                  child: FilledButton(
+                    onPressed: _create,
+                    style: FilledButton.styleFrom(
+                      // Half of the screen width, the same as in Account
+                      fixedSize: Size(MediaQuery.sizeOf(context).width / 2, 52),
+                    ),
+                    child: const Text('Create'),
                   ),
                 ),
               ],
@@ -340,7 +345,7 @@ class _CreateChallengeScreenState extends State<CreateChallengeScreen> {
       child: OutlinedButton(
         onPressed: () => _changeType(isGoal),
         style: OutlinedButton.styleFrom(
-          padding: const EdgeInsets.all(12),
+          padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 8),
           foregroundColor: isSelected ? Colors.white : AppColors.textPrimary,
           backgroundColor: isSelected ? AppColors.navy : AppColors.surface,
           side: const BorderSide(color: AppColors.border),

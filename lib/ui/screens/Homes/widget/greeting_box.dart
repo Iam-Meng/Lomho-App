@@ -10,8 +10,10 @@ class GreetingBox extends StatelessWidget {
   String _buildInitials() {
     final parts = name.trim().split(RegExp(r'\s+'));
     if (parts.isEmpty || parts.first.isEmpty) return '';
-    final firstInitial = parts.first[0].toUpperCase();
-    final lastInitial = parts.length > 1 ? parts.last[0].toUpperCase() : '';
+    final firstInitial = parts.first.characters.first.toUpperCase();
+    final lastInitial = parts.length > 1
+        ? parts.last.characters.first.toUpperCase()
+        : '';
     return '$firstInitial$lastInitial';
   }
 

@@ -22,6 +22,10 @@ void main() {
     await tester.tap(deleteIcon);
     await tester.pumpAndSettle();
     expect(find.text('USD 5.'), findsOneWidget);
+
+    // The next digit is added to the result, it does not replace it
+    await _tapKeys(tester, ['2']);
+    expect(find.text('USD 5.2'), findsOneWidget);
   });
 
   testWidgets('all arithmetic operators handle decimal and chained values', (

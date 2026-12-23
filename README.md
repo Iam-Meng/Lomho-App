@@ -23,7 +23,7 @@ Most people in Cambodia hold both US dollars and Cambodian riels. In Lomho, **ev
 ## Features
 
 - **Income and expense records** with predefined categories, notes, dates and a calculator
-- **Records history** by month, with a filter for type, category, account and currency
+- **Records history** by month, with a filter for type, category, account and currency. Tap a record to change or delete it
 - **Transfers** between accounts, or between \$ and ៛, that never count as income or spending
 - **Multiple accounts** (Cash, Bank Account, Saving) with a balance for each currency
 - **Saving Budget challenge**: a spending limit for one category until an end date
@@ -78,8 +78,8 @@ The record class is called `MoneyRecord` because Dart 3 already has a built-in t
 ### Run the app
 
 ```bash
-git clone https://github.com/<your-username>/lomho_app.git
-cd lomho_app
+git clone https://github.com/Iam-Meng/Lomho-App.git
+cd Lomho-App
 flutter pub get
 flutter run
 ```

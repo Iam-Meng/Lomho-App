@@ -187,6 +187,42 @@ void main() {
     expect(find.text('Bank  |  Lunch'), findsOneWidget);
   });
 
+  testWidgets('R8 an edit cannot use too much money, then delete', (
+    tester,
+  ) async {
+    final cash = accountService.createAccount(
+      'Cash',
+      openingBalance: const {Currency.usd: 2000},
+    );
+    recordService.addRecord(
+      accountId: cash.id,
+      category: categories.first,
+      currency: Currency.usd,
+      amount: 500,
+      date: DateTime.now(),
+    );
+
+    router.go('/records');
+    await tester.pumpWidget(const LomhoApp());
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Food'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(MoneyField), '20.01');
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('balance negative'), findsOneWidget);
+    expect(cash.balanceOf(Currency.usd), 1500); // nothing changed
+
+    await tester.pump(const Duration(seconds: 5)); // the red bar goes away
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Confirm'));
+    await tester.pumpAndSettle();
+    expect(find.text('No records this month'), findsOneWidget);
+    expect(cash.balanceOf(Currency.usd), 2000); // the money is back
+  });
+
   testWidgets('R6 Records filters by category, account and currency', (
     tester,
   ) async {

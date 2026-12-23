@@ -152,7 +152,7 @@ void main() {
     expect(find.text('No challenge yet. Tap Create to add one.'), findsOne);
 
     await tapText('Create');
-    await tapText('Create Saving Budget');
+    await tapText('Create');
     expect(find.text('Name is required'), findsOne);
     expect(find.text('Choose a category'), findsOne);
     expect(find.text('Amount is required'), findsOne);
@@ -164,6 +164,11 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('You already spent \$4.00 today'), findsOne);
     await tester.enterText(find.byType(MoneyField), '10');
+    // The two boxes of the time dialog: hour and minute
+    final timeBoxes = find.descendant(
+      of: find.byType(TimePickerDialog),
+      matching: find.byType(TextField),
+    );
     // An end that is already over
     await tester.tap(find.byIcon(Icons.calendar_today));
     await tester.pumpAndSettle();
@@ -171,22 +176,22 @@ void main() {
     await tapText('OK');
     await tester.tap(find.byIcon(Icons.access_time));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField).at(0), '12');
-    await tester.enterText(find.byType(TextField).at(1), '00');
+    await tester.enterText(timeBoxes.at(0), '12');
+    await tester.enterText(timeBoxes.at(1), '00');
     await tapText('AM');
     await tapText('OK');
-    await tapText('Create Saving Budget');
+    await tapText('Create');
     expect(find.text('Choose a time after now'), findsOne);
     await tester.tap(find.byIcon(Icons.access_time));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField).at(0), '11');
-    await tester.enterText(find.byType(TextField).at(1), '59');
+    await tester.enterText(timeBoxes.at(0), '11');
+    await tester.enterText(timeBoxes.at(1), '59');
     await tapText('PM');
     await tapText('OK');
 
     await tester.enterText(find.byType(TextFormField).first, 'Eat at home');
     await tester.enterText(find.byType(TextFormField).last, 'Cook dinner');
-    await tapText('Create Saving Budget');
+    await tapText('Create');
 
     expect(find.text('1 challenge'), findsOne);
     expect(find.text('Eat at home'), findsOne);
@@ -200,7 +205,7 @@ void main() {
     await tester.tap(find.byType(DropdownBox<Category>));
     await tester.pumpAndSettle();
     await tapText('Food');
-    await tapText('Create Saving Budget');
+    await tapText('Create');
     expect(find.text('This category already has a challenge'), findsOne);
     await tester.pageBack();
     await tester.pumpAndSettle();
