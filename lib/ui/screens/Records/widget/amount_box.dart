@@ -11,17 +11,20 @@ class AmountBox extends StatelessWidget {
     required this.text,
     required this.operation,
     required this.error,
+    required this.isActive,
     required this.onDeleteDigit,
   });
 
   final String text; // for example USD 12.50, empty shows "Enter Amount"
   final String? operation;
   final String? error; // null means no error
+  final bool isActive; // true while the calculator types in this box
   final VoidCallback onDeleteDigit;
 
   @override
   Widget build(BuildContext context) {
-    final Color errorColor = Theme.of(context).colorScheme.error;
+    Color borderColor = isActive ? AppColors.navy : AppColors.border;
+    if (error != null) borderColor = Theme.of(context).colorScheme.error;
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
@@ -32,9 +35,8 @@ class AmountBox extends StatelessWidget {
             padding: const EdgeInsets.symmetric(vertical: 13, horizontal: 8),
             decoration: BoxDecoration(
               color: AppColors.surface,
-              border: Border.all(
-                color: error == null ? AppColors.border : errorColor,
-              ),
+              // The same dark line as a text box the user clicked on
+              border: Border.all(color: borderColor, width: isActive ? 2 : 1),
               borderRadius: BorderRadius.circular(12),
             ),
             child: Column(

@@ -6,7 +6,6 @@ import '../../../theme/app_colors.dart';
 
 /// How long until the end, for example: 9 days left
 String timeLeft(DateTime end, DateTime now) {
-  if (now.isAfter(end)) return 'Ended';
   // Compares only the days, without the time
   final DateTime endDay = DateTime.utc(end.year, end.month, end.day);
   final DateTime today = DateTime.utc(now.year, now.month, now.day);
@@ -116,14 +115,19 @@ class ProgressCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 8),
                 LinearProgressIndicator(
-                  value: amount > limit ? 1 : amount / limit, // 1 is full
+                  value: amount / limit, // 1 is full
                   minHeight: 8,
                   borderRadius: BorderRadius.circular(4),
                   color: color,
                   backgroundColor: AppColors.border,
                 ),
                 const SizedBox(height: 8),
-                _buildRow(timeLeft(end, DateTime.now()), moneyText),
+                _buildRow(
+                  status == ChallengeStatus.ongoing
+                      ? timeLeft(end, DateTime.now())
+                      : 'Finished',
+                  moneyText,
+                ),
               ],
             ),
           ),

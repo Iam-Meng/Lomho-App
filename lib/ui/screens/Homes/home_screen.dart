@@ -4,7 +4,8 @@ import 'package:go_router/go_router.dart';
 import '../../../model/currency.dart';
 import '../../../service/setting_service.dart';
 import '../../widgets/logo_title.dart';
-import '../../widgets/month_selector.dart';
+import '../Records/widget/month_filter_row.dart';
+import '../Records/widget/record_filter_sheet.dart';
 import '../Records/widget/record_list.dart';
 import 'widget/balance_box.dart';
 import 'widget/greeting_box.dart';
@@ -26,7 +27,7 @@ class _HomeScreenState extends State<HomeScreen> {
   DateTime _month = DateTime.now();
 
   // The filter the user chose for the records list.
-  String _filter = 'All';
+  RecordFilter _filter = const RecordFilter();
 
   @override
   void initState() {
@@ -132,39 +133,13 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
 
             /// Filter Section
-            Container(
+            Padding(
               padding: const EdgeInsets.all(20.0),
-              child: Center(
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: MonthSelector(
-                        month: _month,
-                        onChanged: (month) {
-                          setState(() {
-                            _month = month;
-                          });
-                        },
-                      ),
-                    ),
-                    // Filter button: shows a small menu when tapped
-                    PopupMenuButton<String>(
-                      icon: const Icon(Icons.filter_list),
-                      tooltip: 'Filter',
-                      initialValue: _filter, // highlights the current choice
-                      onSelected: (value) {
-                        setState(() {
-                          _filter = value;
-                        });
-                      },
-                      itemBuilder: (context) => const [
-                        PopupMenuItem(value: 'All', child: Text('All')),
-                        PopupMenuItem(value: 'Expense', child: Text('Expense')),
-                        PopupMenuItem(value: 'Income', child: Text('Income')),
-                      ],
-                    ),
-                  ],
-                ),
+              child: MonthFilterRow(
+                month: _month,
+                onMonthChanged: (month) => setState(() => _month = month),
+                filter: _filter,
+                onFilterChanged: (filter) => setState(() => _filter = filter),
               ),
             ),
 

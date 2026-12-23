@@ -23,7 +23,9 @@ class ChallengeCard extends StatelessWidget {
     );
     final int left = challenge.limit - spent;
 
-    final String spentText = challenge.currency.format(spent);
+    // Stops at the limit, for example $20.00 / $20.00
+    final int shown = left < 0 ? challenge.limit : spent;
+    final String spentText = challenge.currency.format(shown);
     final String limitText = challenge.currency.format(challenge.limit);
 
     // For example: Food  |  Cook dinner at home
@@ -35,14 +37,14 @@ class ChallengeCard extends StatelessWidget {
       name: challenge.name,
       details: details,
       status: challengeService.getStatus(challenge, DateTime.now()),
-      amount: spent,
+      amount: shown,
       limit: challenge.limit,
       amountText: '$spentText / $limitText',
       end: challenge.end,
       // left is negative when the user spent too much
       moneyText: left >= 0
           ? '${challenge.currency.format(left)} left'
-          : '${challenge.currency.format(-left)} over',
+          : 'Over the limit',
       onDelete: onDelete,
     );
   }

@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lomho_app/app.dart';
 import 'package:lomho_app/model/account.dart';
+import 'package:lomho_app/model/category.dart';
 import 'package:lomho_app/model/challenge.dart';
 import 'package:lomho_app/model/currency.dart';
+import 'package:lomho_app/model/saving_goal.dart';
 import 'package:lomho_app/router.dart';
 import 'package:lomho_app/service/app_services.dart';
 import 'package:lomho_app/service/storage_service.dart';
@@ -49,10 +51,6 @@ void main() {
     saveMoney(1500);
     expect(goalService.getSaved(savings.id, Currency.usd), 1500);
     expect(goalService.getStatus(goal, today), ChallengeStatus.ongoing);
-    expect(
-      goalService.getStatus(goal, DateTime(2027, 1, 1)),
-      ChallengeStatus.failed,
-    );
     accountService.transfer(
       fromId: cash.id,
       toId: savings.id,
@@ -61,6 +59,43 @@ void main() {
       amount: 20500, // 5 dollars
     );
     expect(goalService.getStatus(goal, today), ChallengeStatus.completed);
+  });
+
+  test('G7 a finished goal stops counting', () {
+    SavingGoal create() => goalService.createGoal(
+      name: 'Laptop',
+      accountId: savings.id,
+      currency: Currency.usd,
+      target: 2000,
+      now: today,
+      end: end,
+    );
+    void add(int amount, Category category) => recordService.addRecord(
+      accountId: savings.id,
+      category: category,
+      currency: Currency.usd,
+      amount: amount,
+      date: today,
+    );
+    final income = categories.firstWhere((c) => c.type == RecordType.income);
+
+    // Reached, then the money is spent before the user opens Challenges
+    SavingGoal goal = create();
+    add(5000, income);
+    add(4500, categories.first);
+    expect(goalService.getGoalSaved(goal, today), 2000); // only the target
+    expect(goalService.getStatus(goal, today), ChallengeStatus.completed);
+    goal = SavingGoal.fromJson(goal.toJson()); // also after a restart
+    expect(goal.finishedSaved, 2000);
+
+    // Not reached in time: money saved later does not change it
+    goalService.deleteAllGoals();
+    goal = create();
+    final later = DateTime(2027, 1, 1);
+    expect(goalService.getStatus(goal, later), ChallengeStatus.failed);
+    add(5000, income);
+    expect(goalService.getGoalSaved(goal, later), 500);
+    expect(goalService.getStatus(goal, later), ChallengeStatus.failed);
   });
 
   test('G2 a wrong goal is not created', () {
@@ -180,6 +215,15 @@ void main() {
     expect(find.text('\$5.00 / \$20.00'), findsOne);
     expect(find.text('\$15.00 to go'), findsOne);
     expect(find.text('Bank  |  My note'), findsOne);
+
+    // More money than the target: the card stops at the target
+    saveMoney(2500);
+    await tapText('Account');
+    await tapText('Challenge');
+    expect(find.text('\$20.00 / \$20.00'), findsOne);
+    expect(find.text('Target reached'), findsOne);
+    expect(find.text('Completed'), findsOne);
+    expect(find.text('Finished'), findsOne);
 
     await tester.tap(find.byTooltip('Delete challenge'));
     await tester.pumpAndSettle();

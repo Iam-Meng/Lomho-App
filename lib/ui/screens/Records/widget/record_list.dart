@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../model/account.dart';
 import '../../../../model/category.dart';
 import '../../../../model/record.dart';
 import '../../../../service/app_services.dart';
@@ -15,29 +16,18 @@ class RecordList extends StatelessWidget {
     super.key,
     required this.month,
     required this.filter,
-    this.moreFilter = const RecordFilter(),
     this.onRecordTap,
   });
 
   final DateTime month;
-  final String filter; // All, Expense or Income
-  final RecordFilter moreFilter; // category, account and currency
+  final RecordFilter filter;
   final Future<void> Function(String accountId, String recordId)? onRecordTap;
 
-  // A record is hidden as soon as one filter does not match it.
-  bool _isShown(MoneyRecord record, String accountName) {
-    if (filter == 'Expense' && record.type != RecordType.expense) return false;
-    if (filter == 'Income' && record.type != RecordType.income) return false;
-
-    final String category = moreFilter.category;
-    final String account = moreFilter.account;
-    final String currency = moreFilter.currency;
-    if (category != '' && record.category.name != category) return false;
-    if (account != '' && accountName != account) return false;
-    if (currency != '' && record.currency.name.toUpperCase() != currency) {
-      return false;
-    }
-    return true;
+  bool _isShown(MoneyRecord record, Account from) {
+    final RecordType type = record.type;
+    if (filter.type == 'Expense' && type != RecordType.expense) return false;
+    if (filter.type == 'Income' && type != RecordType.income) return false;
+    return filter.matches(record, from);
   }
 
   // Takes the records of every account and sorts them together.
@@ -50,7 +40,7 @@ class RecordList extends StatelessWidget {
         month.month,
       );
       for (final record in records) {
-        if (_isShown(record, account.name)) {
+        if (_isShown(record, account)) {
           tiles.add(
             RecordTile(
               record: record,
@@ -79,7 +69,7 @@ class RecordList extends StatelessWidget {
       return Padding(
         padding: const EdgeInsets.all(40),
         child: Text(
-          moreFilter.isEmpty
+          filter.withType('').text == ''
               ? 'No records this month'
               : 'No records match this filter',
           textAlign: TextAlign.center,

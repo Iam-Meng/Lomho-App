@@ -231,15 +231,17 @@ void main() {
     expect(cash.balanceOf(Currency.usd), 2000); // the money is back
   });
 
-  testWidgets('R6 Records filters by category, account and currency', (
-    tester,
-  ) async {
+  testWidgets('R6 Records filters, also by account type', (tester) async {
     tester.view.physicalSize = const Size(390, 763);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     const money = {Currency.usd: 10000, Currency.khr: 100000};
     final aba = accountService.createAccount('ABA', openingBalance: money);
-    final cash = accountService.createAccount('Cash', openingBalance: money);
+    final cash = accountService.createAccount(
+      'Cash',
+      openingBalance: money,
+      type: AccountType.cash,
+    );
     void add(
       Account account,
       Category category,
@@ -264,7 +266,7 @@ void main() {
     await tester.pumpWidget(const LomhoApp());
     await tester.pumpAndSettle();
 
-    // 0 is the Category box, 1 is Account, 2 is Currency
+    // 0 is Category, 1 is Account type, 2 is Account, 3 is Currency
     Future<void> choose(int box, String text) async {
       await tester.tap(find.byType(DropdownBox<String>).at(box));
       await tester.pumpAndSettle();
@@ -274,8 +276,8 @@ void main() {
     await tester.tap(find.byTooltip('Filter'));
     await tester.pumpAndSettle();
     await choose(0, 'Food');
-    await choose(1, 'Cash');
-    await choose(2, 'USD');
+    await choose(2, 'Cash');
+    await choose(3, 'USD');
     await tapText(tester, 'Apply');
     expect(find.text('Food, Cash, USD'), findsOneWidget);
     expect(find.text('-\$2.00'), findsNWidgets(2));
@@ -292,15 +294,44 @@ void main() {
     // One filter can go back to All, and Clear removes the rest
     await tester.tap(find.byTooltip('Filter'));
     await tester.pumpAndSettle();
-    await choose(2, 'All');
+    await choose(3, 'All');
     await tapText(tester, 'Apply');
     expect(find.text('-៛3,000'), findsOneWidget);
     await tester.tap(find.byTooltip('Filter'));
     await tester.pumpAndSettle();
     await tapText(tester, 'Clear');
-    expect(find.text('All records'), findsOneWidget);
+    expect(find.text('Food, Cash'), findsNothing);
     expect(find.text('-\$1.00'), findsOneWidget);
     expect(find.text('-\$4.00'), findsOneWidget);
+
+    // Account type: only the bank accounts, in the list and in the totals
+    await tester.tap(find.byTooltip('Filter'));
+    await tester.pumpAndSettle();
+    await choose(2, 'Cash');
+    await choose(1, 'Bank Account'); // the account goes back to All
+    await tapText(tester, 'Apply');
+    expect(find.text('Bank Account'), findsOneWidget);
+    expect(find.text('-\$1.00'), findsNWidgets(2)); // the record and Total
+    expect(find.text('-\$4.00'), findsNothing);
+
+    // Home opens the same panel, and also has Expense / Income in it
+    await tapText(tester, 'Home');
+    await tester.ensureVisible(find.byTooltip('Filter'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Filter'));
+    await tester.pumpAndSettle();
+    await tapText(tester, 'Income');
+    await tapText(tester, 'Apply');
+    expect(find.text('Income'), findsOneWidget);
+    expect(find.text('No records this month'), findsOneWidget);
+    await tester.tap(find.byTooltip('Filter'));
+    await tester.pumpAndSettle();
+    await tapText(tester, 'Expense');
+    await choose(1, 'Cash');
+    await tapText(tester, 'Apply');
+    expect(find.text('Expense, Cash'), findsOneWidget);
+    expect(find.text('-\$4.00'), findsOneWidget);
+    expect(find.text('-\$1.00'), findsNothing);
   });
 
   testWidgets('category picker lists categories without create action', (
@@ -318,6 +349,10 @@ void main() {
     expect(find.text('Transport'), findsOneWidget);
     expect(find.text('Salary'), findsNothing);
     expect(find.text('Create New Category'), findsNothing);
+    expect(find.byType(BottomSheet), findsOneWidget);
+    await tapText(tester, 'Transport'); // the sheet closes with the choice
+    expect(find.byType(BottomSheet), findsNothing);
+    expect(find.text('Transport'), findsOneWidget);
   });
 
   testWidgets('R5 the bottom bar opens every screen', (tester) async {

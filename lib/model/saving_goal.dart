@@ -10,8 +10,9 @@ class SavingGoal {
   final int target;
   final DateTime end;
   final String note;
+  int? finishedSaved; // the money when the goal finished, null = not finished
 
-  const SavingGoal({
+  SavingGoal({
     required this.id,
     required this.name,
     required this.accountId,
@@ -19,6 +20,7 @@ class SavingGoal {
     required this.target,
     required this.end,
     this.note = '',
+    this.finishedSaved,
   });
 
   factory SavingGoal.fromJson(Map<String, dynamic> json) {
@@ -31,6 +33,7 @@ class SavingGoal {
       target: json['target'],
       end: end == null ? endOfMonth(DateTime.now()) : DateTime.parse(end),
       note: json['note'],
+      finishedSaved: json['finishedSaved'], // older data has none
     );
   }
 
@@ -42,6 +45,7 @@ class SavingGoal {
     'target': target,
     'end': end.toIso8601String(),
     'note': note,
+    'finishedSaved': finishedSaved,
   };
 
   bool isOver(DateTime now) => now.isAfter(end);

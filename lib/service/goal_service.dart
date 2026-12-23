@@ -67,10 +67,29 @@ class GoalService {
         _accountService.convert(khr, Currency.khr, currency);
   }
 
-  // shortcut: reads the balance of today, also after the end. Money saved too
-  // late still completes the goal. Fix it when transfers are saved as records.
+  /// Stops counting the goals that reached the target or passed the end.
+  /// Called before the money of an account changes.
+  void finishGoals(DateTime now) {
+    bool changed = false;
+    for (final goal in _storage.goals) {
+      if (goal.finishedSaved != null) continue; // already finished
+      final int saved = getSaved(goal.accountId, goal.currency);
+      if (saved < goal.target && !goal.isOver(now)) continue; // still ongoing
+      // Never more than the target
+      goal.finishedSaved = saved > goal.target ? goal.target : saved;
+      changed = true;
+    }
+    if (changed) _storage.save();
+  }
+
+  /// The money of one goal. A finished goal keeps its last amount.
+  int getGoalSaved(SavingGoal goal, DateTime now) {
+    finishGoals(now);
+    return goal.finishedSaved ?? getSaved(goal.accountId, goal.currency);
+  }
+
   ChallengeStatus getStatus(SavingGoal goal, DateTime now) {
-    final int saved = getSaved(goal.accountId, goal.currency);
+    final int saved = getGoalSaved(goal, now);
     if (saved >= goal.target) return ChallengeStatus.completed;
     if (goal.isOver(now)) return ChallengeStatus.failed;
     return ChallengeStatus.ongoing;

@@ -13,12 +13,11 @@ class GoalCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final int saved = goalService.getSaved(goal.accountId, goal.currency);
+    final int saved = goalService.getGoalSaved(goal, DateTime.now());
     final String savedText = goal.currency.format(saved);
     final String targetText = goal.currency.format(goal.target);
 
-    // Never below 0 when the user saved more than the target
-    final int left = saved >= goal.target ? 0 : goal.target - saved;
+    final int left = goal.target - saved;
 
     // For example: Savings  |  For my new laptop
     String details = storage.getAccount(goal.accountId).name;
@@ -33,7 +32,9 @@ class GoalCard extends StatelessWidget {
       limit: goal.target,
       amountText: '$savedText / $targetText',
       end: goal.end,
-      moneyText: '${goal.currency.format(left)} to go',
+      moneyText: left <= 0
+          ? 'Target reached'
+          : '${goal.currency.format(left)} to go',
       onDelete: onDelete,
     );
   }

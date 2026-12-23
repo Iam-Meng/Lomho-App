@@ -3,15 +3,21 @@ import '../model/currency.dart';
 import '../model/record.dart';
 import 'account_service.dart';
 import 'challenge_service.dart';
+import 'goal_service.dart';
 import 'storage_service.dart';
 
 class RecordService {
   final StorageService _storage;
   final ChallengeService _challengeService;
+  final GoalService _goalService;
 
   RecordService(StorageService storage, {AccountService? accountService})
     : _storage = storage,
       _challengeService = ChallengeService(
+        storage,
+        accountService ?? AccountService(storage),
+      ),
+      _goalService = GoalService(
         storage,
         accountService ?? AccountService(storage),
       );
@@ -35,6 +41,7 @@ class RecordService {
     }
     final timestamp = recordedAt ?? DateTime.now();
     _challengeService.freezeCompletedChallenges(timestamp, persist: false);
+    _goalService.finishGoals(timestamp);
     final record = MoneyRecord(
       id: _storage.nextId(),
       category: category,
@@ -58,6 +65,7 @@ class RecordService {
       throw StateError('Deleting this income would make the balance negative');
     }
     _challengeService.freezeCompletedChallenges(DateTime.now(), persist: false);
+    _goalService.finishGoals(DateTime.now());
     account.removeRecord(recordId);
     _storage.save();
   }
@@ -120,6 +128,7 @@ class RecordService {
     }
 
     _challengeService.freezeCompletedChallenges(timestamp, persist: false);
+    _goalService.finishGoals(timestamp);
     source.removeRecord(recordId);
     destination.addRecord(updated);
     _storage.save();

@@ -125,6 +125,7 @@ class _AccountFormScreenState extends State<AccountFormScreen> {
     };
 
     if (_isEditing) {
+      goalService.finishGoals(DateTime.now()); // before the balance changes
       accountService.updateAccount(
         widget.accountId!,
         name: _nameController.text,

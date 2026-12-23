@@ -174,6 +174,7 @@ class _AddRecordState extends State<AddRecord> {
                   : '${_calculator.currency.name.toUpperCase()} ${_calculator.text}',
               operation: _calculator.operationText,
               error: _hasError ? _checkAmount() : _checkBalance(),
+              isActive: !isTypingNote,
               onDeleteDigit: () => _pressKey('delete'),
             ),
             // No space for the calculator and the keyboard together

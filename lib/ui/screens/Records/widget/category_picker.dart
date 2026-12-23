@@ -20,9 +20,15 @@ class CategoryPicker extends StatelessWidget {
   final String? error;
 
   Future<void> _open(BuildContext context) async {
-    final category = await showDialog<Category>(
+    final category = await showModalBottomSheet<Category>(
       context: context,
-      builder: (context) => _CategoryPickerDialog(type: type),
+      showDragHandle: true,
+      isScrollControlled: true, // the panel is as tall as its content
+      backgroundColor: AppColors.surface,
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.sizeOf(context).height * 0.7,
+      ),
+      builder: (context) => _CategorySheet(type: type),
     );
     if (category != null) onChanged(category);
   }
@@ -105,34 +111,41 @@ class CategoryPicker extends StatelessWidget {
   }
 }
 
-class _CategoryPickerDialog extends StatelessWidget {
-  const _CategoryPickerDialog({required this.type});
+/// The panel that slides up from the bottom. It closes with the category
+/// the user taps, or null if the user closes it.
+class _CategorySheet extends StatelessWidget {
+  const _CategorySheet({required this.type});
 
   final RecordType type;
 
   @override
   Widget build(BuildContext context) {
-    final categories = categoryService.getAll(type: type);
-    return AlertDialog(
-      title: Text(
-        type == RecordType.expense
-            ? 'Choose Expense Category'
-            : 'Choose Income Category',
-      ),
-      content: SizedBox(
-        width: double.maxFinite,
-        height: MediaQuery.sizeOf(context).height * 0.55,
-        child: ListView.builder(
-          itemCount: categories.length,
-          itemBuilder: (context, index) {
-            final category = categories[index];
-            return ListTile(
-              leading: Icon(category.icon),
-              title: Text(category.name),
-              onTap: () => Navigator.pop(context, category),
-            );
-          },
-        ),
+    return SafeArea(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            type == RecordType.expense
+                ? 'Choose Expense Category'
+                : 'Choose Income Category',
+            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: 8),
+          Flexible(
+            child: ListView(
+              shrinkWrap: true, // no empty space under a short list
+              children: [
+                for (final category in categoryService.getAll(type: type))
+                  ListTile(
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 20),
+                    leading: Icon(category.icon),
+                    title: Text(category.name),
+                    onTap: () => Navigator.pop(context, category),
+                  ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }

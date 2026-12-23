@@ -6,9 +6,9 @@ import '../../../model/currency.dart';
 import '../../../service/app_services.dart';
 import '../../../service/setting_service.dart';
 import '../../theme/app_colors.dart';
-import '../../widgets/month_selector.dart';
 import '../../widgets/tab_button.dart';
 import '../Homes/widget/home_navigation.dart';
+import 'widget/month_filter_row.dart';
 import 'widget/record_filter_sheet.dart';
 import 'widget/record_list.dart';
 
@@ -22,8 +22,7 @@ class RecordScreen extends StatefulWidget {
 
 class _RecordScreenState extends State<RecordScreen> {
   DateTime _month = DateTime.now();
-  String _filter = 'All';
-  RecordFilter _moreFilter = const RecordFilter();
+  RecordFilter _filter = const RecordFilter();
   Currency _summaryCurrency = Currency.usd;
 
   @override
@@ -40,34 +39,10 @@ class _RecordScreenState extends State<RecordScreen> {
     });
   }
 
-  Future<void> _openFilter() async {
-    final RecordFilter? chosen = await showModalBottomSheet<RecordFilter>(
-      context: context,
-      showDragHandle: true,
-      isScrollControlled: true, // the panel is as tall as its content
-      backgroundColor: AppColors.surface,
-      builder: (context) => RecordFilterSheet(filter: _moreFilter),
-    );
-    if (chosen == null) return; // closed without Apply or Clear
-    setState(() {
-      _moreFilter = chosen;
-    });
-  }
-
   Future<void> _openRecord(String accountId, String recordId) async {
     await context.push('/edit-record/$accountId/$recordId');
     if (!mounted) return;
     setState(() {});
-  }
-
-  // For example: Food, Cash, USD
-  String _filterText() {
-    final List<String> chosen = [];
-    if (_moreFilter.category != '') chosen.add(_moreFilter.category);
-    if (_moreFilter.account != '') chosen.add(_moreFilter.account);
-    if (_moreFilter.currency != '') chosen.add(_moreFilter.currency);
-    if (chosen.isEmpty) return 'All records';
-    return chosen.join(', ');
   }
 
   @override
@@ -84,27 +59,26 @@ class _RecordScreenState extends State<RecordScreen> {
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
-            child: MonthSelector(
+            child: MonthFilterRow(
               month: _month,
-              onChanged: (month) {
-                setState(() {
-                  _month = month;
-                });
-              },
+              onMonthChanged: (month) => setState(() => _month = month),
+              filter: _filter,
+              onFilterChanged: (filter) => setState(() => _filter = filter),
+              hasTabs: true,
             ),
           ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 17),
             child: Row(
               children: [
-                for (final filter in const ['All', 'Expense', 'Income'])
+                for (final type in const ['', 'Expense', 'Income'])
                   Expanded(
                     child: TabButton(
-                      label: filter,
-                      isSelected: _filter == filter,
+                      label: type == '' ? 'All' : type,
+                      isSelected: _filter.type == type,
                       onPressed: () {
                         setState(() {
-                          _filter = filter;
+                          _filter = _filter.withType(type);
                         });
                       },
                     ),
@@ -112,14 +86,13 @@ class _RecordScreenState extends State<RecordScreen> {
               ],
             ),
           ),
-          _buildFilterRow(),
+          const SizedBox(height: 12),
           _buildMonthlySummary(),
           Expanded(
             child: SingleChildScrollView(
               child: RecordList(
                 month: _month,
                 filter: _filter,
-                moreFilter: _moreFilter,
                 onRecordTap: _openRecord,
               ),
             ),
@@ -133,58 +106,20 @@ class _RecordScreenState extends State<RecordScreen> {
     );
   }
 
-  // What is shown now, and the button that opens the filter panel
-  Widget _buildFilterRow() {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 4, 12, 0),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              _filterText(),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                color: AppColors.textPrimary,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
-          IconButton(
-            onPressed: _openFilter,
-            tooltip: 'Filter',
-            icon: const Icon(Icons.filter_list, color: AppColors.textPrimary),
-          ),
-        ],
-      ),
-    );
-  }
-
   Widget _buildMonthlySummary() {
-    final currency = _moreFilter.currency.isEmpty
+    final currency = _filter.currency.isEmpty
         ? _summaryCurrency
-        : Currency.values.byName(_moreFilter.currency.toLowerCase());
+        : Currency.values.byName(_filter.currency.toLowerCase());
     var income = 0;
     var expense = 0;
 
     for (final account in accountService.getAll()) {
-      if (_moreFilter.account.isNotEmpty &&
-          account.name != _moreFilter.account) {
-        continue;
-      }
       for (final record in recordService.getRecordsByMonth(
         account.id,
         _month.year,
         _month.month,
       )) {
-        if (_moreFilter.category.isNotEmpty &&
-            record.category.name != _moreFilter.category) {
-          continue;
-        }
-        if (_moreFilter.currency.isNotEmpty &&
-            record.currency.name.toUpperCase() != _moreFilter.currency) {
-          continue;
-        }
+        if (!_filter.matches(record, account)) continue;
         final amount = accountService.convert(
           record.amount,
           record.currency,

@@ -138,7 +138,6 @@ void main() {
       expect(timeLeft(decemberEnd, today), '9 days left');
       expect(timeLeft(decemberEnd, DateTime(2026, 12, 30, 23)), '1 day left');
       expect(timeLeft(decemberEnd, DateTime(2026, 12, 31, 8)), 'Ends today');
-      expect(timeLeft(decemberEnd, DateTime(2027, 1, 1)), 'Ended');
     });
 
     test('C5 a wrong challenge is not created', () {
@@ -240,6 +239,16 @@ void main() {
     expect(find.text('\$6.00 left'), findsOne);
     expect(find.text('Ongoing'), findsOne);
     expect(find.text('Ends today'), findsOne);
+
+    // Over the limit: the card stops at the limit
+    spend(900, DateTime.now());
+    await tapText('Account');
+    await tapText('Challenge');
+    expect(find.text('\$10.00 / \$10.00'), findsOne);
+    expect(find.text('Over the limit'), findsOne);
+    expect(find.text('Failed'), findsOne);
+    expect(find.text('Finished'), findsOne);
+    expect(find.text('Ends today'), findsNothing);
 
     await tapText('Create'); // the same category again
     await tester.tap(find.byType(DropdownBox<Category>));
