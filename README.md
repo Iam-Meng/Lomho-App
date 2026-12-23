@@ -77,7 +77,6 @@ The record class is called `MoneyRecord` because Dart 3 already has a built-in t
 
 ```bash
 git clone https://github.com/Iam-Meng/Lomho-App.git
-cd Lomho-App
 flutter pub get
 flutter run
 ```
