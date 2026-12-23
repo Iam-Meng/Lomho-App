@@ -56,12 +56,6 @@
       "languageVersion": "3.4"
     },
     {
-      "name": "cupertino_icons",
-      "rootUri": "file:///C:/Users/USER/AppData/Local/Pub/Cache/hosted/pub.dev/cupertino_icons-1.0.9",
-      "packageUri": "lib/",
-      "languageVersion": "3.9"
-    },
-    {
       "name": "cupertino_ui",
       "rootUri": "file:///C:/Users/USER/AppData/Local/Pub/Cache/hosted/pub.dev/cupertino_ui-1.1.8",
       "packageUri": "lib/",
