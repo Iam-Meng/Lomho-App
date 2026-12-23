@@ -266,7 +266,7 @@ void main() {
     await tester.pumpWidget(const LomhoApp());
     await tester.pumpAndSettle();
 
-    // 0 is Account type, 1 is Account, 2 is Currency
+    // 0 is Category, 1 is Account type, 2 is Account, 3 is Currency
     Future<void> choose(int box, String text) async {
       await tester.tap(find.byType(DropdownBox<String>).at(box));
       await tester.pumpAndSettle();
@@ -275,16 +275,9 @@ void main() {
 
     await tester.tap(find.byTooltip('Filter'));
     await tester.pumpAndSettle();
-    // Category opens the same panel as Add Record, over the filter
-    await tester.tap(find.byIcon(Icons.keyboard_arrow_down).first);
-    await tester.pumpAndSettle();
-    expect(find.text('Choose Category'), findsOneWidget);
-    expect(find.text('Other'), findsOneWidget); // expense and income, once
-    expect(find.text('Expense / Income'), findsOneWidget);
-    await tapText(tester, 'Food');
-    expect(find.text('Choose Category'), findsNothing);
-    await choose(1, 'Cash');
-    await choose(2, 'USD');
+    await choose(0, 'Food');
+    await choose(2, 'Cash');
+    await choose(3, 'USD');
     await tapText(tester, 'Apply');
     expect(find.text('Food, Cash, USD'), findsOneWidget);
     expect(find.text('-\$2.00'), findsNWidgets(2));
@@ -301,7 +294,7 @@ void main() {
     // One filter can go back to All, and Clear removes the rest
     await tester.tap(find.byTooltip('Filter'));
     await tester.pumpAndSettle();
-    await choose(2, 'All');
+    await choose(3, 'All');
     await tapText(tester, 'Apply');
     expect(find.text('-៛3,000'), findsOneWidget);
     await tester.tap(find.byTooltip('Filter'));
@@ -314,8 +307,8 @@ void main() {
     // Account type: only the bank accounts, in the list and in the totals
     await tester.tap(find.byTooltip('Filter'));
     await tester.pumpAndSettle();
-    await choose(1, 'Cash');
-    await choose(0, 'Bank Account'); // the account goes back to All
+    await choose(2, 'Cash');
+    await choose(1, 'Bank Account'); // the account goes back to All
     await tapText(tester, 'Apply');
     expect(find.text('Bank Account'), findsOneWidget);
     expect(find.text('-\$1.00'), findsNWidgets(2)); // the record and Total
@@ -334,26 +327,11 @@ void main() {
     await tester.tap(find.byTooltip('Filter'));
     await tester.pumpAndSettle();
     await tapText(tester, 'Expense');
-    await choose(0, 'Cash');
+    await choose(1, 'Cash');
     await tapText(tester, 'Apply');
     expect(find.text('Expense, Cash'), findsOneWidget);
     expect(find.text('-\$4.00'), findsOneWidget);
     expect(find.text('-\$1.00'), findsNothing);
-
-    // A chosen category can go back to All in the panel
-    Future<void> chooseCategory(String text) async {
-      await tester.tap(find.byTooltip('Filter'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byIcon(Icons.keyboard_arrow_down).first);
-      await tester.pumpAndSettle();
-      await tapText(tester, text);
-      await tapText(tester, 'Apply');
-    }
-
-    await chooseCategory('Transport');
-    expect(find.text('Expense, Transport, Cash'), findsOneWidget);
-    await chooseCategory('All');
-    expect(find.text('Expense, Cash'), findsOneWidget);
   });
 
   testWidgets('category picker lists categories without create action', (

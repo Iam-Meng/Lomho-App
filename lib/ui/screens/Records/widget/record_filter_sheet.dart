@@ -1,16 +1,13 @@
 import 'package:flutter/material.dart';
 
 import '../../../../model/account.dart';
-import '../../../../model/category.dart';
 import '../../../../model/currency.dart';
 import '../../../../model/record.dart';
 import '../../../../service/app_services.dart';
-import '../../../theme/app_colors.dart';
 import '../../../widgets/button_pair.dart';
 import '../../../widgets/dropdown_box.dart';
 import '../../../widgets/form_style.dart';
 import '../../../widgets/tab_button.dart';
-import 'category_picker.dart';
 
 /// What the user chose in the filter. An empty text means "All".
 class RecordFilter {
@@ -93,53 +90,16 @@ class _RecordFilterSheetState extends State<RecordFilterSheet> {
     );
   }
 
-  // "Other" is an expense and an income category, a map keeps it only once
-  Map<String, Category> _categories() => {
-    for (final category in categoryService.getAll()) category.name: category,
-  };
-
-  Future<void> _openCategory() async {
-    const all = Category(
-      id: '',
-      name: 'All',
-      type: RecordType.expense, // not used, All is for both types
-      icon: Icons.apps,
-    );
-    final Category? chosen = await showCategorySheet(
-      context,
-      title: 'Choose Category',
-      categories: [all, ..._categories().values],
-      showType: true,
-    );
-    if (chosen == null || !mounted) return; // closed, no change
-    setState(() => _category = chosen == all ? '' : chosen.name);
-  }
-
-  // Looks like a DropdownBox, but opens the panel of Add Record
-  Widget _buildCategoryBox() {
-    final IconData? icon = _categories()[_category]?.icon;
-    return InkWell(
-      onTap: _openCategory,
-      borderRadius: BorderRadius.circular(16),
-      child: InputDecorator(
-        decoration: boxDecoration('Select').copyWith(
-          prefixIcon: icon == null ? null : Icon(icon),
-          suffixIcon: const Icon(
-            Icons.keyboard_arrow_down,
-            color: AppColors.textSecondary,
-          ),
-        ),
-        child: Text(
-          _category == '' ? 'All' : _category,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-        ),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
+    // "Other" is an expense and an income category, a map keeps it only once
+    final Map<String, String> categoryNames = {'': 'All'};
+    final Map<String, IconData> categoryIcons = {};
+    for (final category in categoryService.getAll()) {
+      categoryNames[category.name] = category.name;
+      categoryIcons[category.name] = category.icon;
+    }
+
     final Map<String, String> typeNames = {'': 'All'};
     for (final type in AccountType.values) {
       typeNames[type.label] = type.label;
@@ -181,7 +141,12 @@ class _RecordFilterSheetState extends State<RecordFilterSheet> {
               const SizedBox(height: 16),
             ],
             const FieldLabel('Category'),
-            _buildCategoryBox(),
+            DropdownBox<String>(
+              value: _category,
+              options: categoryNames,
+              icons: categoryIcons,
+              onChanged: (value) => setState(() => _category = value!),
+            ),
             const SizedBox(height: 16),
             const FieldLabel('Account type'),
             DropdownBox<String>(
