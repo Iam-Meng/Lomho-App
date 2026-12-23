@@ -75,8 +75,11 @@ class ChallengeService {
     for (final account in _storage.accounts) {
       for (final record in account.records) {
         if (record.category.id != category.id) continue;
+        if (record.type != RecordType.expense) continue;
         if (record.date.isBefore(start)) continue;
         if (record.date.isAfter(end)) continue;
+        if (record.createdAt.isAfter(end)) continue;
+        if (record.updatedAt.isAfter(end)) continue;
         if (record.currency == Currency.usd) {
           usd += record.amount;
         } else {
@@ -88,13 +91,44 @@ class ChallengeService {
         _accountService.convert(khr, Currency.khr, currency);
   }
 
-  ChallengeStatus getStatus(Challenge challenge, DateTime now) {
-    final int spent = getSpent(
+  int getChallengeSpent(Challenge challenge, DateTime now) {
+    if (challenge.completedSpent != null) return challenge.completedSpent!;
+    if (challenge.isOver(now)) {
+      challenge.completedSpent = getSpent(
+        challenge.category,
+        challenge.start,
+        challenge.end,
+        challenge.currency,
+      );
+      _storage.save();
+      return challenge.completedSpent!;
+    }
+    final spent = getSpent(
       challenge.category,
       challenge.start,
       challenge.end,
       challenge.currency,
     );
+    return spent;
+  }
+
+  void freezeCompletedChallenges(DateTime now, {bool persist = true}) {
+    bool changed = false;
+    for (final challenge in _storage.challenges) {
+      if (challenge.completedSpent != null || !challenge.isOver(now)) continue;
+      challenge.completedSpent = getSpent(
+        challenge.category,
+        challenge.start,
+        challenge.end,
+        challenge.currency,
+      );
+      changed = true;
+    }
+    if (changed && persist) _storage.save();
+  }
+
+  ChallengeStatus getStatus(Challenge challenge, DateTime now) {
+    final int spent = getChallengeSpent(challenge, now);
     if (spent > challenge.limit) return ChallengeStatus.failed;
     if (challenge.isOver(now)) return ChallengeStatus.completed;
     return ChallengeStatus.ongoing;

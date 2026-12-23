@@ -8,17 +8,16 @@ import '../../../../service/app_services.dart';
 import '../../../../service/setting_service.dart';
 import '../../../theme/app_colors.dart';
 import '../../../widgets/date_time_buttons.dart';
-import '../../../widgets/category_label.dart';
 import '../../../widgets/error_message.dart';
 import '../../../widgets/tab_button.dart';
 import 'amount_box.dart';
 import 'calculator_keypad.dart';
+import 'category_picker.dart';
 import 'small_dropdown.dart';
-import 'transfer_form.dart';
 
-enum _RecordKind { expense, income, transfer }
+enum _RecordKind { expense, income }
 
-/// The screen for a new expense, income or transfer.
+/// The screen for a new expense or income.
 class AddRecord extends StatefulWidget {
   const AddRecord({super.key});
 
@@ -35,8 +34,6 @@ class _AddRecordState extends State<AddRecord> {
   final Calculator _calculator = Calculator(); // the amount and currency
   DateTime _date = DateTime.now(); // the date and time of the record
   final TextEditingController _noteController = TextEditingController();
-  // Lets this screen call save() and showAmount() of the Transfer tab
-  final GlobalKey<TransferFormState> _transferKey = GlobalKey();
 
   @override
   void initState() {
@@ -68,7 +65,6 @@ class _AddRecordState extends State<AddRecord> {
     setState(() {
       error = _calculator.press(key);
     });
-    _transferKey.currentState?.showAmount();
     if (error != null) showErrorMessage(context, error!);
   }
 
@@ -132,11 +128,6 @@ class _AddRecordState extends State<AddRecord> {
 
   // The check button at the top
   void _save() {
-    if (_kind == _RecordKind.transfer) {
-      _transferKey.currentState!.save();
-      return;
-    }
-
     final bool isValid =
         _checkAccount() == null &&
         _checkCategory() == null &&
@@ -175,19 +166,16 @@ class _AddRecordState extends State<AddRecord> {
           children: [
             _buildHeader(context),
             _buildTabs(),
-            if (_kind == _RecordKind.transfer)
-              Expanded(child: _buildTransferForm())
-            else ...[
-              Expanded(child: _buildRecordForm()),
-              // Outside the scrolling part, so the amount is always visible
-              AmountBox(
-                text: _calculator.amount.isEmpty
-                    ? ''
-                    : '${_calculator.currency.name.toUpperCase()} ${_calculator.text}',
-                error: _hasError ? _checkAmount() : _checkBalance(),
-                onDeleteDigit: () => _pressKey('delete'),
-              ),
-            ],
+            Expanded(child: _buildRecordForm()),
+            // Outside the scrolling part, so the amount is always visible
+            AmountBox(
+              text: _calculator.amount.isEmpty
+                  ? ''
+                  : '${_calculator.currency.name.toUpperCase()} ${_calculator.text}',
+              operation: _calculator.operationText,
+              error: _hasError ? _checkAmount() : _checkBalance(),
+              onDeleteDigit: () => _pressKey('delete'),
+            ),
             // No space for the calculator and the keyboard together
             if (!isTypingNote) CalculatorKeypad(onKeyPressed: _pressKey),
           ],
@@ -243,7 +231,6 @@ class _AddRecordState extends State<AddRecord> {
                 label: switch (kind) {
                   _RecordKind.expense => 'Expense',
                   _RecordKind.income => 'Income',
-                  _RecordKind.transfer => 'Transfer',
                 },
                 isSelected: _kind == kind,
                 onPressed: () => _changeKind(kind),
@@ -251,18 +238,6 @@ class _AddRecordState extends State<AddRecord> {
             ),
         ],
       ),
-    );
-  }
-
-  Widget _buildTransferForm() {
-    return TransferForm(
-      key: _transferKey,
-      amount: _calculator.text,
-      isCalculating: _calculator.isCalculating,
-      onDeleteDigit: () => _pressKey('delete'),
-      currency: _calculator.currency,
-      onCurrencyChanged: _changeCurrency,
-      dateAndNote: _buildDateAndNote(),
     );
   }
 
@@ -308,14 +283,9 @@ class _AddRecordState extends State<AddRecord> {
               const SizedBox(width: 8),
               Expanded(
                 flex: 4,
-                child: SmallDropdown<Category>(
-                  label: 'Category',
+                child: CategoryPicker(
+                  type: _recordType,
                   value: _category,
-                  options: {
-                    for (final category in categories)
-                      if (category.type == _recordType)
-                        category: CategoryLabel(category),
-                  },
                   error: _hasError ? _checkCategory() : null,
                   onChanged: (category) {
                     setState(() {

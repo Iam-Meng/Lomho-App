@@ -14,6 +14,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({});
+    categoryService.deleteAll();
     accountService.deleteAllAccounts();
   });
 
@@ -130,16 +131,23 @@ void main() {
     expect(find.text('+៛8,000'), findsOneWidget);
     expect(find.text('Cash  |  Refund'), findsOneWidget);
     expect(find.text('-\$4.00'), findsOneWidget);
+    expect(find.text('Expense'), findsNWidgets(2));
+    expect(find.text('Income'), findsNWidgets(2));
+    expect(find.text('Total'), findsOneWidget);
+    expect(find.text('-\$2.05'), findsOneWidget);
     expect(find.text('+\$7.00'), findsNothing);
 
-    await tapText(tester, 'Income');
+    await tester.tap(find.text('Income').first);
+    await tester.pumpAndSettle();
     expect(find.text('-\$4.00'), findsNothing);
     expect(find.text('+៛8,000'), findsOneWidget);
 
     await tester.tap(find.byTooltip('Previous'));
     await tester.pumpAndSettle();
     expect(find.text('+\$7.00'), findsOneWidget);
-    await tapText(tester, 'Expense');
+    expect(find.text('\$7.00'), findsNWidgets(2));
+    await tester.tap(find.text('Expense').first);
+    await tester.pumpAndSettle();
     expect(find.text('No records this month'), findsOneWidget);
   });
 
@@ -183,7 +191,7 @@ void main() {
     expect(destination.records.single.amount, 700);
     expect(destination.records.single.note, 'Lunch');
     expect(destination.balanceOf(Currency.usd), 2300);
-    expect(find.text('-\$7.00'), findsOneWidget);
+    expect(find.text('-\$7.00'), findsNWidgets(2));
     expect(find.text('Bank  |  Lunch'), findsOneWidget);
   });
 
@@ -270,13 +278,14 @@ void main() {
     await choose(2, 'USD');
     await tapText(tester, 'Apply');
     expect(find.text('Food, Cash, USD'), findsOneWidget);
-    expect(find.text('-\$2.00'), findsOneWidget);
+    expect(find.text('-\$2.00'), findsNWidgets(2));
     expect(find.text('-\$1.00'), findsNothing); // other account
     expect(find.text('-៛3,000'), findsNothing); // other currency
     expect(find.text('-\$4.00'), findsNothing); // other category
 
     // It works together with Expense / Income
-    await tapText(tester, 'Income');
+    await tester.tap(find.text('Income').first);
+    await tester.pumpAndSettle();
     expect(find.text('No records match this filter'), findsOneWidget);
     await tapText(tester, 'All');
 
@@ -294,6 +303,23 @@ void main() {
     expect(find.text('-\$4.00'), findsOneWidget);
   });
 
+  testWidgets('category picker lists categories without create action', (
+    tester,
+  ) async {
+    accountService.createAccount(
+      'Cash',
+      openingBalance: const {Currency.usd: 1000},
+      isDefault: true,
+    );
+    await openAddRecord(tester);
+    await tester.tap(find.text('Select').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Food'), findsOneWidget);
+    expect(find.text('Transport'), findsOneWidget);
+    expect(find.text('Salary'), findsNothing);
+    expect(find.text('Create New Category'), findsNothing);
+  });
+
   testWidgets('R5 the bottom bar opens every screen', (tester) async {
     accountService.createAccount('Cash');
     router.go('/home');
@@ -301,7 +327,7 @@ void main() {
     await tester.pumpAndSettle();
 
     await tapText(tester, 'Account');
-    expect(find.text('Manage Bank Account'), findsOneWidget);
+    expect(find.text('Account'), findsWidgets);
     expect(find.text('Cash'), findsOneWidget);
     await tapText(tester, 'Challenge');
     expect(find.text('Challenges'), findsOneWidget);
@@ -312,7 +338,7 @@ void main() {
     // Home uses the new default currency when Settings closes
     await tester.tap(find.byTooltip('Settings'));
     await tester.pumpAndSettle();
-    expect(find.text('Manage Bank Account'), findsNothing); // in the bottom bar
+    expect(find.text('Account'), findsNothing); // in the bottom bar
     await tapText(tester, '៛');
     await tester.pageBack();
     await tester.pumpAndSettle();

@@ -56,6 +56,26 @@ void main() {
     test('T03 duplicate name fails (ignoring case)', () {
       expect(() => accounts.createAccount('CASH'), throwsStateError);
     });
+    test('only one Cash account can be created or selected', () {
+      accounts.createAccount('Wallet', type: AccountType.cash);
+      expect(
+        () => accounts.createAccount('Pocket', type: AccountType.cash),
+        throwsStateError,
+      );
+      final bank = accounts.createAccount('Bank');
+      expect(
+        () => accounts.updateAccount(
+          bank.id,
+          name: bank.name,
+          balance: const {},
+          type: AccountType.cash,
+          currency: bank.currency,
+          isDefault: false,
+        ),
+        throwsStateError,
+      );
+      expect(bank.type, AccountType.bank);
+    });
     // Invalid cases
     test('T04 negative opening balance fails', () {
       expect(

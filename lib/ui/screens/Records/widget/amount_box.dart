@@ -9,11 +9,13 @@ class AmountBox extends StatelessWidget {
   const AmountBox({
     super.key,
     required this.text,
+    required this.operation,
     required this.error,
     required this.onDeleteDigit,
   });
 
   final String text; // for example USD 12.50, empty shows "Enter Amount"
+  final String? operation;
   final String? error; // null means no error
   final VoidCallback onDeleteDigit;
 
@@ -35,27 +37,44 @@ class AmountBox extends StatelessWidget {
               ),
               borderRadius: BorderRadius.circular(12),
             ),
-            child: Row(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
               children: [
-                Expanded(
-                  child: Text(
-                    text.isEmpty ? 'Enter Amount' : text,
+                if (operation != null) ...[
+                  Text(
+                    operation!,
                     textAlign: TextAlign.center,
-                    style: TextStyle(
-                      color: text.isEmpty
-                          ? AppColors.textSecondary
-                          : AppColors.textPrimary,
-                      fontSize: text.isEmpty ? 17 : 22,
-                      fontWeight: FontWeight.w700,
+                    style: const TextStyle(
+                      color: AppColors.textSecondary,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
-                ),
-                IconButton(
-                  tooltip: 'Delete last digit',
-                  onPressed: onDeleteDigit,
-                  icon: const Icon(Icons.backspace_outlined),
-                  color: AppColors.textSecondary,
-                  visualDensity: VisualDensity.compact,
+                  const SizedBox(height: 4),
+                ],
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        text.isEmpty ? 'Enter Amount' : text,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: text.isEmpty
+                              ? AppColors.textSecondary
+                              : AppColors.textPrimary,
+                          fontSize: text.isEmpty ? 17 : 22,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: 'Delete last digit',
+                      onPressed: onDeleteDigit,
+                      icon: const Icon(Icons.backspace_outlined),
+                      color: AppColors.textSecondary,
+                      visualDensity: VisualDensity.compact,
+                    ),
+                  ],
                 ),
               ],
             ),

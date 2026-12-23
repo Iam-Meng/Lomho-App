@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../theme/app_colors.dart';
 import '../../../widgets/error_message.dart';
+import '../../../widgets/downward_menu.dart';
 
 /// One of the small dropdowns of Add Record: Account, Currency and Category.
 /// T is the type of the value.
@@ -52,28 +53,33 @@ class SmallDropdown<T> extends StatelessWidget {
             ),
             borderRadius: BorderRadius.circular(10),
           ),
-          child: DropdownButtonHideUnderline(
-            child: DropdownButton<T>(
-              value: value,
-              hint: const Text('Select'),
-              isExpanded: true,
-              dropdownColor: AppColors.surface,
-              icon: const Icon(
-                Icons.keyboard_arrow_down,
-                color: AppColors.textSecondary,
-                size: 16,
+          child: DownwardMenu<T>(
+            values: options.keys.toList(growable: false),
+            onSelected: onChanged,
+            itemBuilder: (context, option, select) => InkWell(
+              onTap: select,
+              child: SizedBox(
+                width: double.infinity,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 12,
+                  ),
+                  child: options[option]!,
+                ),
               ),
-              style: const TextStyle(
-                color: AppColors.textPrimary,
-                fontSize: 13,
-              ),
-              items: [
-                for (final option in options.keys)
-                  DropdownMenuItem(value: option, child: options[option]!),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: value == null ? const Text('Select') : options[value]!,
+                ),
+                const Icon(
+                  Icons.keyboard_arrow_down,
+                  color: AppColors.textSecondary,
+                  size: 16,
+                ),
               ],
-              onChanged: (newValue) {
-                if (newValue != null) onChanged(newValue);
-              },
             ),
           ),
         ),

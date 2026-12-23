@@ -1,12 +1,20 @@
 import '../model/category.dart';
 import '../model/currency.dart';
 import '../model/record.dart';
+import 'account_service.dart';
+import 'challenge_service.dart';
 import 'storage_service.dart';
 
 class RecordService {
   final StorageService _storage;
+  final ChallengeService _challengeService;
 
-  RecordService(this._storage);
+  RecordService(StorageService storage, {AccountService? accountService})
+    : _storage = storage,
+      _challengeService = ChallengeService(
+        storage,
+        accountService ?? AccountService(storage),
+      );
 
   MoneyRecord addRecord({
     required String accountId,
@@ -15,6 +23,7 @@ class RecordService {
     required int amount,
     required DateTime date,
     String note = '',
+    DateTime? recordedAt,
   }) {
     if (amount <= 0) {
       throw ArgumentError('Amount must be greater than zero');
@@ -24,6 +33,8 @@ class RecordService {
         amount > account.balanceOf(currency)) {
       throw StateError('Expense is bigger than the available balance');
     }
+    final timestamp = recordedAt ?? DateTime.now();
+    _challengeService.freezeCompletedChallenges(timestamp, persist: false);
     final record = MoneyRecord(
       id: _storage.nextId(),
       category: category,
@@ -31,6 +42,8 @@ class RecordService {
       amount: amount,
       date: date,
       note: note,
+      createdAt: timestamp,
+      updatedAt: timestamp,
     );
     account.addRecord(record);
     _storage.save();
@@ -44,6 +57,7 @@ class RecordService {
         account.balanceOf(record.currency) - record.amount < 0) {
       throw StateError('Deleting this income would make the balance negative');
     }
+    _challengeService.freezeCompletedChallenges(DateTime.now(), persist: false);
     account.removeRecord(recordId);
     _storage.save();
   }
@@ -65,6 +79,7 @@ class RecordService {
     final source = _storage.getAccount(fromAccountId);
     final destination = _storage.getAccount(accountId);
     final current = source.findRecord(recordId);
+    final timestamp = DateTime.now();
     final updated = MoneyRecord(
       id: current.id,
       category: category,
@@ -72,6 +87,8 @@ class RecordService {
       amount: amount,
       date: date,
       note: note,
+      createdAt: current.createdAt,
+      updatedAt: timestamp,
     );
 
     if (source.id == destination.id) {
@@ -102,6 +119,7 @@ class RecordService {
       }
     }
 
+    _challengeService.freezeCompletedChallenges(timestamp, persist: false);
     source.removeRecord(recordId);
     destination.addRecord(updated);
     _storage.save();

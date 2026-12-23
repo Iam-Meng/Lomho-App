@@ -17,11 +17,9 @@ class ChallengeCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final int spent = challengeService.getSpent(
-      challenge.category,
-      challenge.start,
-      challenge.end,
-      challenge.currency,
+    final int spent = challengeService.getChallengeSpent(
+      challenge,
+      DateTime.now(),
     );
     final int left = challenge.limit - spent;
 

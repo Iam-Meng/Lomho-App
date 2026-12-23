@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../../../model/category.dart';
 import '../../../../model/currency.dart';
 import '../../../../service/app_services.dart';
 import '../../../widgets/button_pair.dart';
@@ -50,7 +49,7 @@ class _RecordFilterSheetState extends State<RecordFilterSheet> {
     // "Other" is an expense and an income category, a map keeps it only once
     final Map<String, String> categoryNames = {'': 'All'};
     final Map<String, IconData> categoryIcons = {};
-    for (final category in categories) {
+    for (final category in categoryService.getAll()) {
       categoryNames[category.name] = category.name;
       categoryIcons[category.name] = category.icon;
     }

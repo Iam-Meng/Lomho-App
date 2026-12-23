@@ -28,6 +28,43 @@ void main() {
     expect(find.text('USD 5.2'), findsOneWidget);
   });
 
+  testWidgets('only Expense and Income are available record types', (
+    tester,
+  ) async {
+    await _pumpAddRecord(tester);
+
+    expect(find.text('Expense'), findsOneWidget);
+    expect(find.text('Income'), findsOneWidget);
+    expect(find.text('Transfer'), findsNothing);
+  });
+
+  testWidgets('pending calculator operation is visible while typing', (
+    tester,
+  ) async {
+    await _pumpAddRecord(tester);
+    await _tapKeys(tester, ['8', '+']);
+    expect(find.text('8 +'), findsOneWidget);
+
+    await _tapKeys(tester, ['2']);
+    expect(find.text('8 + 2'), findsOneWidget);
+
+    await _tapKeys(tester, ['=']);
+    expect(find.text('USD 10'), findsOneWidget);
+    expect(find.text('8 + 2'), findsNothing);
+  });
+
+  testWidgets('calculator hides while the user types a note', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 760);
+    addTearDown(tester.view.reset);
+    await _pumpAddRecord(tester);
+    expect(find.text('+'), findsOneWidget);
+
+    tester.view.viewInsets = const FakeViewPadding(bottom: 260);
+    await tester.pumpAndSettle();
+    expect(find.text('+'), findsNothing);
+  });
+
   testWidgets('all arithmetic operators handle decimal and chained values', (
     tester,
   ) async {

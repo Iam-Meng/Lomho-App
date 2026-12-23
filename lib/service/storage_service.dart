@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../model/account.dart';
+import '../model/category.dart';
 import '../model/challenge.dart';
 import '../model/saving_goal.dart';
 
@@ -12,9 +13,13 @@ class StorageService {
   final List<Account> accounts = [];
   final List<Challenge> challenges = [];
   final List<SavingGoal> goals = [];
+  final List<Category> customCategories = [];
   int _counter = 0;
 
   String nextId() => '${++_counter}';
+
+  List<Category> getAllCategories() =>
+      List.unmodifiable([...categories, ...customCategories]);
 
   Account getAccount(String id) => accounts.firstWhere(
     (account) => account.id == id,
@@ -26,6 +31,11 @@ class StorageService {
       if (goal.accountId == accountId) return true;
     }
     return false;
+  }
+
+  void deleteAllCategories() {
+    customCategories.clear();
+    save();
   }
 
   /// Writes everything on the device as one JSON text.
@@ -45,12 +55,17 @@ class StorageService {
     for (final goal in goals) {
       goalList.add(goal.toJson());
     }
+    final List<Map<String, dynamic>> categoryList = [];
+    for (final category in customCategories) {
+      categoryList.add(category.toJson());
+    }
 
     final data = {
       'counter': _counter, // so a new id never repeats an old one
       'accounts': accountList,
       'challenges': challengeList,
       'goals': goalList,
+      'categories': categoryList,
     };
     await prefs.setString(_dataKey, jsonEncode(data));
   }
@@ -63,13 +78,22 @@ class StorageService {
 
     final data = jsonDecode(text);
     _counter = data['counter'];
+    customCategories.clear();
+    for (final json in data['categories'] ?? []) {
+      customCategories.add(Category.fromJson(json));
+    }
+    final availableCategories = getAllCategories();
     accounts.clear();
     for (final json in data['accounts']) {
-      accounts.add(Account.fromJson(json));
+      accounts.add(
+        Account.fromJson(json, availableCategories: availableCategories),
+      );
     }
     challenges.clear();
     for (final json in data['challenges']) {
-      challenges.add(Challenge.fromJson(json));
+      challenges.add(
+        Challenge.fromJson(json, availableCategories: availableCategories),
+      );
     }
     goals.clear();
     // Data saved before goals existed has no 'goals'

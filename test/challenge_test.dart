@@ -26,13 +26,19 @@ void main() {
     cash = accountService.createAccount('Cash', openingBalance: openingMoney);
   });
 
-  void spend(int amount, DateTime date, {Currency currency = Currency.usd}) {
+  void spend(
+    int amount,
+    DateTime date, {
+    Currency currency = Currency.usd,
+    DateTime? recordedAt,
+  }) {
     recordService.addRecord(
       accountId: cash.id,
       category: food,
       currency: currency,
       amount: amount,
       date: date,
+      recordedAt: recordedAt ?? date,
     );
   }
 
@@ -92,6 +98,40 @@ void main() {
         challengeService.getStatus(challenge, today),
         ChallengeStatus.failed,
       );
+    });
+
+    test('C9 completed spending freezes against later additions and edits', () {
+      final end = DateTime.now().subtract(const Duration(days: 1));
+      final start = end.subtract(const Duration(days: 30));
+      final challenge = create(2000, start, end);
+      spend(500, end.subtract(const Duration(hours: 1)));
+      spend(
+        600,
+        end.subtract(const Duration(hours: 1)),
+        recordedAt: end.add(const Duration(seconds: 1)),
+      );
+      final original = cash.records.first;
+      recordService.updateRecord(
+        fromAccountId: cash.id,
+        recordId: original.id,
+        accountId: cash.id,
+        category: food,
+        currency: Currency.usd,
+        amount: 1000,
+        date: original.date,
+      );
+
+      expect(challenge.completedSpent, 500);
+      expect(
+        challengeService.getChallengeSpent(challenge, DateTime.now()),
+        500,
+      );
+      expect(
+        challengeService.getStatus(challenge, DateTime.now()),
+        ChallengeStatus.completed,
+      );
+      final restored = Challenge.fromJson(challenge.toJson());
+      expect(challengeService.getChallengeSpent(restored, DateTime.now()), 500);
     });
 
     test('C4 the text for the time left', () {

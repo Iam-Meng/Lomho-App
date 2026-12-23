@@ -26,8 +26,9 @@ class Challenge {
   final DateTime start; // 00:00 of the day it was created
   final DateTime end;
   final String note;
+  int? completedSpent;
 
-  const Challenge({
+  Challenge({
     required this.id,
     required this.name,
     required this.category,
@@ -36,10 +37,17 @@ class Challenge {
     required this.start,
     required this.end,
     this.note = '',
+    this.completedSpent,
   });
 
-  factory Challenge.fromJson(Map<String, dynamic> json) {
-    final category = findCategory(json['category']);
+  factory Challenge.fromJson(
+    Map<String, dynamic> json, {
+    Iterable<Category> availableCategories = categories,
+  }) {
+    final category = findCategory(
+      json['category'],
+      available: availableCategories,
+    );
     // Older data has a month, and no start, end, name or note
     final start = DateTime.parse(json['start'] ?? json['month']);
     final end = json['end'];
@@ -52,6 +60,7 @@ class Challenge {
       start: start,
       end: end == null ? endOfMonth(start) : DateTime.parse(end),
       note: json['note'] ?? '',
+      completedSpent: json['completedSpent'],
     );
   }
 
@@ -64,6 +73,7 @@ class Challenge {
     'start': start.toIso8601String(),
     'end': end.toIso8601String(),
     'note': note,
+    'completedSpent': completedSpent,
   };
 
   bool isOver(DateTime now) => now.isAfter(end);

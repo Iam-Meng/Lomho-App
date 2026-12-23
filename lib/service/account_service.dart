@@ -20,6 +20,7 @@ class AccountService {
     final clean = _validName(name);
     _checkBalance(openingBalance);
     _checkNameFree(clean, exceptId: null);
+    _checkCashAccountAvailable(type, exceptId: null);
     final account = Account(
       id: _storage.nextId(),
       name: clean,
@@ -47,6 +48,7 @@ class AccountService {
     if (type != AccountType.saving && _storage.hasGoal(id)) {
       throw StateError('An account with a saving goal must stay Saving');
     }
+    _checkCashAccountAvailable(type, exceptId: id);
     renameAccount(id, name);
     account.type = type;
     account.currency = currency;
@@ -156,6 +158,17 @@ class AccountService {
     for (final amount in balance.values) {
       if (amount < 0) throw ArgumentError('Balance cannot be negative');
     }
+  }
+
+  void _checkCashAccountAvailable(
+    AccountType type, {
+    required String? exceptId,
+  }) {
+    if (type != AccountType.cash) return;
+    final exists = _storage.accounts.any(
+      (account) => account.type == AccountType.cash && account.id != exceptId,
+    );
+    if (exists) throw StateError('Only one Cash account is allowed');
   }
 
   String _validName(String name) {

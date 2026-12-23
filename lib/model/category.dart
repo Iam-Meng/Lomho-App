@@ -14,11 +14,19 @@ class Category {
     required this.type,
     this.icon = Icons.more_horiz,
   });
+
+  factory Category.fromJson(Map<String, dynamic> json) => Category(
+    id: json['id'],
+    name: json['name'],
+    type: RecordType.values.byName(json['type']),
+  );
+
+  Map<String, dynamic> toJson() => {'id': id, 'name': name, 'type': type.name};
 }
 
 /// Finds a category again when the saved data is read.
-Category findCategory(String id) =>
-    categories.firstWhere((category) => category.id == id);
+Category findCategory(String id, {Iterable<Category> available = categories}) =>
+    available.firstWhere((category) => category.id == id);
 
 // The fixed list of categories the user can choose from.
 // Never change an id: the saved records use it.

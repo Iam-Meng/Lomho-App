@@ -128,7 +128,8 @@ class _EditRecordScreenState extends State<EditRecordScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final categoriesForType = categories
+    final categoriesForType = categoryService
+        .getAll()
         .where((category) => category.type == _record.type)
         .toList();
     final lastYear = _date.year > 2030 ? _date.year : 2030;

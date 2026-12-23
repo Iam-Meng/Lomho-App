@@ -5,6 +5,7 @@ import 'package:lomho_app/model/category.dart';
 import 'package:lomho_app/model/currency.dart';
 import 'package:lomho_app/router.dart';
 import 'package:lomho_app/service/account_service.dart';
+import 'package:lomho_app/service/category_service.dart';
 import 'package:lomho_app/service/challenge_service.dart';
 import 'package:lomho_app/service/record_service.dart';
 import 'package:lomho_app/service/storage_service.dart';
@@ -140,6 +141,36 @@ void main() {
     final reopened = await reopen();
     final second = AccountService(reopened).createAccount('Bank');
     expect(second.id, isNot(first.id));
+  });
+
+  test('custom categories persist with records and challenges', () async {
+    final storage = StorageService();
+    final accounts = AccountService(storage);
+    final categoriesService = CategoryService(storage);
+    final cash = accounts.createAccount('Cash', openingBalance: openingMoney);
+    final pets = categoriesService.createCategory('Pets', RecordType.expense);
+    RecordService(storage).addRecord(
+      accountId: cash.id,
+      category: pets,
+      currency: Currency.usd,
+      amount: 100,
+      date: today,
+    );
+    ChallengeService(storage, accounts).createChallenge(
+      name: 'Pet supplies',
+      category: pets,
+      currency: Currency.usd,
+      limit: 500,
+      now: today,
+      end: DateTime(2026, 12, 31, 20, 15),
+    );
+
+    final reopened = await reopen();
+    final restoredCategory = CategoryService(reopened)
+        .getAll()
+        .singleWhere((category) => category.name == 'Pets');
+    expect(reopened.accounts.single.records.single.category, restoredCategory);
+    expect(reopened.challenges.single.category, restoredCategory);
   });
 
   testWidgets('opens on Welcome the first time, then on Home', (tester) async {

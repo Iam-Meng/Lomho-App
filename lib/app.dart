@@ -12,6 +12,15 @@ class LomhoApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         scaffoldBackgroundColor: AppColors.surface,
+        inputDecorationTheme: const InputDecorationTheme(
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.all(Radius.circular(12)),
+            borderSide: BorderSide(color: AppColors.navy, width: 2),
+          ),
+        ),
+        textSelectionTheme: const TextSelectionThemeData(
+          cursorColor: AppColors.navy,
+        ),
         // App colors used by Flutter's built-in widgets (date/time pickers, dialogs...)
         colorScheme: ColorScheme.fromSeed(
           seedColor: AppColors.navy,

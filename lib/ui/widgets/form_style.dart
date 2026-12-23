@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
 
-/// The look of every box in the account form and the Transfer screen.
+/// The shared look of form fields.
 InputDecoration boxDecoration(String hint) {
   final border = OutlineInputBorder(
     borderRadius: BorderRadius.circular(16),

@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../model/category.dart';
+import '../../../model/currency.dart';
+import '../../../service/app_services.dart';
+import '../../../service/setting_service.dart';
 import '../../theme/app_colors.dart';
 import '../../widgets/month_selector.dart';
 import '../../widgets/tab_button.dart';
@@ -20,6 +24,21 @@ class _RecordScreenState extends State<RecordScreen> {
   DateTime _month = DateTime.now();
   String _filter = 'All';
   RecordFilter _moreFilter = const RecordFilter();
+  Currency _summaryCurrency = Currency.usd;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadSummaryCurrency();
+  }
+
+  Future<void> _loadSummaryCurrency() async {
+    final currency = await SettingsService().loadCurrency();
+    if (!mounted) return;
+    setState(() {
+      _summaryCurrency = currency;
+    });
+  }
 
   Future<void> _openFilter() async {
     final RecordFilter? chosen = await showModalBottomSheet<RecordFilter>(
@@ -94,6 +113,7 @@ class _RecordScreenState extends State<RecordScreen> {
             ),
           ),
           _buildFilterRow(),
+          _buildMonthlySummary(),
           Expanded(
             child: SingleChildScrollView(
               child: RecordList(
@@ -134,6 +154,107 @@ class _RecordScreenState extends State<RecordScreen> {
             onPressed: _openFilter,
             tooltip: 'Filter',
             icon: const Icon(Icons.filter_list, color: AppColors.textPrimary),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildMonthlySummary() {
+    final currency = _moreFilter.currency.isEmpty
+        ? _summaryCurrency
+        : Currency.values.byName(_moreFilter.currency.toLowerCase());
+    var income = 0;
+    var expense = 0;
+
+    for (final account in accountService.getAll()) {
+      if (_moreFilter.account.isNotEmpty &&
+          account.name != _moreFilter.account) {
+        continue;
+      }
+      for (final record in recordService.getRecordsByMonth(
+        account.id,
+        _month.year,
+        _month.month,
+      )) {
+        if (_moreFilter.category.isNotEmpty &&
+            record.category.name != _moreFilter.category) {
+          continue;
+        }
+        if (_moreFilter.currency.isNotEmpty &&
+            record.currency.name.toUpperCase() != _moreFilter.currency) {
+          continue;
+        }
+        final amount = accountService.convert(
+          record.amount,
+          record.currency,
+          currency,
+        );
+        if (record.type == RecordType.income) {
+          income += amount;
+        } else {
+          expense += amount;
+        }
+      }
+    }
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
+      child: Row(
+        children: [
+          Expanded(child: _summaryItem('Expense', currency.format(expense))),
+          const SizedBox(width: 8),
+          Expanded(child: _summaryItem('Income', currency.format(income))),
+          const SizedBox(width: 8),
+          Expanded(
+            child: _summaryItem(
+              'Total',
+              _formatAmount(currency, income - expense),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  String _formatAmount(Currency currency, int amount) {
+    if (amount < 0) return '-${currency.format(-amount)}';
+    return currency.format(amount);
+  }
+
+  Widget _summaryItem(String label, String amount) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              color: AppColors.textSecondary,
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(height: 4),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              amount,
+              style: const TextStyle(
+                color: AppColors.textPrimary,
+                fontSize: 14,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
           ),
         ],
       ),

@@ -84,12 +84,10 @@ class _AccountFormScreenState extends State<AccountFormScreen> {
     return null;
   }
 
-  // One box can stay empty (it counts as 0), but not both.
+  // An empty box counts as zero.
   String? _validateBalance(String? value) {
-    if (_usdController.text.isEmpty && _khrController.text.isEmpty) {
-      return 'Balance is required';
-    }
-    if (value!.isNotEmpty && Currency.usd.parse(value) == null) {
+    if (value == null || value.isEmpty) return null;
+    if (Currency.usd.parse(value) == null) {
       return 'Enter a number';
     }
     return null;
@@ -97,6 +95,14 @@ class _AccountFormScreenState extends State<AccountFormScreen> {
 
   String? _validateType(AccountType? type) {
     if (type == null) return 'Account type is required';
+    if (type == AccountType.cash &&
+        accountService.getAll().any(
+          (account) =>
+              account.type == AccountType.cash &&
+              account.id != widget.accountId,
+        )) {
+      return 'Only one Cash account is allowed';
+    }
     if (type != AccountType.saving &&
         _isEditing &&
         goalService.hasGoal(widget.accountId!)) {
@@ -163,7 +169,7 @@ class _AccountFormScreenState extends State<AccountFormScreen> {
       appBar: AppBar(
         centerTitle: true,
         title: Text(
-          _isEditing ? 'Edit Bank Account' : 'Create New Account',
+          _isEditing ? 'Edit Account' : 'Create Account',
           style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
         ),
       ),
@@ -187,7 +193,7 @@ class _AccountFormScreenState extends State<AccountFormScreen> {
                   validator: _validateName,
                 ),
                 const SizedBox(height: 16),
-                const FieldLabel('Balance *'),
+                const FieldLabel('Balance'),
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [

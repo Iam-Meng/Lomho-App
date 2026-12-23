@@ -1,3 +1,4 @@
+import 'category.dart';
 import 'currency.dart';
 import 'record.dart';
 
@@ -29,7 +30,10 @@ class Account {
     Map<Currency, int> openingBalance = const {},
   }) : openingBalance = Map.of(openingBalance);
 
-  factory Account.fromJson(Map<String, dynamic> json) {
+  factory Account.fromJson(
+    Map<String, dynamic> json, {
+    Iterable<Category> availableCategories = categories,
+  }) {
     final account = Account(
       id: json['id'],
       name: json['name'],
@@ -39,7 +43,9 @@ class Account {
       openingBalance: {Currency.usd: json['usd'], Currency.khr: json['khr']},
     );
     for (final record in json['records']) {
-      account.addRecord(MoneyRecord.fromJson(record));
+      account.addRecord(
+        MoneyRecord.fromJson(record, availableCategories: availableCategories),
+      );
     }
     return account;
   }

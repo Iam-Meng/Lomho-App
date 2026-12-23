@@ -302,10 +302,13 @@ class _CreateChallengeScreenState extends State<CreateChallengeScreen> {
       DropdownBox<Category>(
         value: _category,
         options: {
-          for (final category in categories)
+          for (final category in categoryService.getAll())
             if (category.type == RecordType.expense) category: category.name,
         },
-        icons: {for (final category in categories) category: category.icon},
+        icons: {
+          for (final category in categoryService.getAll())
+            category: category.icon,
+        },
         onChanged: (category) {
           setState(() {
             _category = category;

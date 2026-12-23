@@ -2,8 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
 import 'form_style.dart';
+import 'downward_menu.dart';
 
-/// A dropdown. Its list opens under the box and has the same width.
+/// A dropdown whose list opens under the box and has the same width.
 /// T is the type of the value, for example AccountType or Currency.
 class DropdownBox<T> extends StatelessWidget {
   const DropdownBox({
@@ -23,39 +24,46 @@ class DropdownBox<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // LayoutBuilder tells us the width of the box (constraints.maxWidth)
-    return LayoutBuilder(
-      builder: (context, constraints) => DropdownMenuFormField<T>(
-        initialSelection: value,
-        onSelected: onChanged,
-        validator: validator,
-        selectOnly: true, // the user can only choose, not type
-        expandedInsets: EdgeInsets.zero, // the box fills the space
-        decorationBuilder: (context, controller) => boxDecoration('Select')
-            .copyWith(
-              prefixIcon: icons[value] == null ? null : Icon(icons[value]),
+    return FormField<T>(
+      initialValue: value,
+      validator: validator,
+      builder: (state) {
+        final selected = state.value;
+        return DownwardMenu<T>(
+          values: options.keys.toList(growable: false),
+          onSelected: (option) {
+            state.didChange(option);
+            onChanged(option);
+          },
+          itemBuilder: (context, option, select) => MenuItemButton(
+            onPressed: select,
+            leadingIcon: icons[option] == null ? null : Icon(icons[option]),
+            child: Text(
+              options[option]!,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
             ),
-        menuStyle: MenuStyle(
-          backgroundColor: const WidgetStatePropertyAll(AppColors.surface),
-          // The list can never be wider than the box
-          maximumSize: WidgetStatePropertyAll(
-            Size(constraints.maxWidth, double.infinity),
           ),
-        ),
-        dropdownMenuEntries: [
-          for (final option in options.keys)
-            DropdownMenuEntry(
-              value: option,
-              label: options[option]!,
-              leadingIcon: icons[option] == null ? null : Icon(icons[option]),
-              labelWidget: Text(
-                options[option]!,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis, // long names end with ...
+          child: InputDecorator(
+            decoration: boxDecoration('Select').copyWith(
+              prefixIcon: icons[selected] == null
+                  ? null
+                  : Icon(icons[selected]),
+              suffixIcon: const Icon(
+                Icons.keyboard_arrow_down,
+                color: AppColors.textSecondary,
               ),
+              errorText: state.errorText,
             ),
-        ],
-      ),
+            isEmpty: selected == null,
+            child: Text(
+              selected == null ? '' : options[selected]!,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+        );
+      },
     );
   }
 }

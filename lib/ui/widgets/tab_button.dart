@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
 
 /// One button of a row where only one can be chosen. The chosen one is dark.
-/// Used by Add Record (Expense / Income / Transfer) and Records.
+/// Used by Add Record (Expense / Income) and Records.
 class TabButton extends StatelessWidget {
   const TabButton({
     super.key,

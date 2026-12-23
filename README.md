@@ -22,11 +22,10 @@ Most people in Cambodia hold both US dollars and Cambodian riels. In Lomho, **ev
 
 ## Features
 
-- **Income and expense records** with predefined categories, notes, dates and a calculator
-- **Records history** by month, with a filter for type, category, account and currency. Tap a record to change or delete it
-- **Transfers** between accounts, or between \$ and ៛, that never count as income or spending
-- **Multiple accounts** (Cash, Bank Account, Saving) with a balance for each currency
-- **Saving Budget challenge**: a spending limit for one category until an end date
+- **Income and expense records** with categories, notes, dates and a calculator
+- **Records history** by month, with filters and monthly income, expense and net totals. Tap a record to change or delete it
+- **Multiple accounts** (one Cash account, Bank Accounts and Savings) with a balance for each currency
+- **Saving Budget challenge**: a spending limit for one category until an end date; completed totals stay fixed
 - **Saving Goal challenge**: an amount to reach in a Saving account until an end date
 - **Settings**: your name, default currency, and delete all data
 - **Hide amounts** on Home
@@ -35,12 +34,11 @@ Most people in Cambodia hold both US dollars and Cambodian riels. In Lomho, **ev
 ### Money rules
 
 - Money is stored as a **whole number** (cents for dollars, riels for riels), so there are no rounding errors when adding.
-- When money is converted, it is rounded down, so a transfer never creates extra money.
-- An expense or a transfer can never be bigger than the money in that currency's pocket.
+- An expense can never be bigger than the money in that currency's pocket.
 
 ### Saving data
 
-`StorageService` writes all accounts, records and challenges as one JSON text with the `shared_preferences` package, after every change. It reads the text back when the app starts.
+`StorageService` writes all accounts, records, custom categories and challenges as one JSON text with the `shared_preferences` package, after every change. It reads the text back when the app starts.
 
 ## Use case diagram
 

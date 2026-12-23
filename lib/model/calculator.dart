@@ -14,6 +14,17 @@ class Calculator {
   // True after + - * / until the user taps =
   bool get isCalculating => _operator != null;
 
+  String? get operationText {
+    final operator = _operator;
+    final firstNumber = _firstNumber;
+    if (operator == null || firstNumber == null) return null;
+
+    final first = _formatOperand(firstNumber);
+    if (_startNewNumber || amount.isEmpty) return '$first $operator';
+    final second = currency == Currency.khr ? text : amount;
+    return '$first $operator $second';
+  }
+
   // Shows Riel with commas: 100000 becomes 100,000
   String get text {
     final number = int.tryParse(amount);
@@ -21,6 +32,15 @@ class Calculator {
       return Currency.khr.formatNumber(number);
     }
     return amount;
+  }
+
+  String _formatOperand(double value) {
+    if (currency == Currency.khr) {
+      return currency.formatNumber(value.round());
+    }
+    return value
+        .toStringAsFixed(currency.decimals)
+        .replaceFirst(RegExp(r'\.?0+$'), '');
   }
 
   void changeCurrency(Currency newCurrency) {

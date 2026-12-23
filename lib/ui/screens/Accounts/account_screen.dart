@@ -6,7 +6,7 @@ import '../../theme/app_colors.dart';
 import '../Homes/widget/home_navigation.dart';
 import 'widget/account_card.dart';
 
-/// Manage Bank Account: the list of all accounts.
+/// The list of all accounts.
 class AccountScreen extends StatefulWidget {
   const AccountScreen({super.key});
 
@@ -30,7 +30,7 @@ class _AccountScreenState extends State<AccountScreen> {
       appBar: AppBar(
         centerTitle: true,
         title: const Text(
-          'Manage Bank Account',
+          'Account',
           style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
         ),
       ),
@@ -41,7 +41,7 @@ class _AccountScreenState extends State<AccountScreen> {
               child: accounts.isEmpty
                   ? const Center(
                       child: Text(
-                        'No account yet. Tap Create to add one.',
+                        'No account yet. Tap Create Account to add one.',
                         style: TextStyle(color: AppColors.textSecondary),
                       ),
                     )
@@ -64,7 +64,7 @@ class _AccountScreenState extends State<AccountScreen> {
                   // Half of the screen width
                   fixedSize: Size(MediaQuery.sizeOf(context).width / 2, 52),
                 ),
-                child: const Text('Create'),
+                child: const Text('Create Account'),
               ),
             ),
           ],

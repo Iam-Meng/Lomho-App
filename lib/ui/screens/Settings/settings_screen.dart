@@ -52,6 +52,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     accountService.deleteAllAccounts();
     challengeService.deleteAllChallenges();
     goalService.deleteAllGoals();
+    categoryService.deleteAll();
     if (!mounted) return;
     context.go('/');
   }

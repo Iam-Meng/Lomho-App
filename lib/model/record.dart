@@ -8,6 +8,8 @@ class MoneyRecord {
   final int amount;
   final DateTime date;
   final String note;
+  final DateTime createdAt;
+  final DateTime updatedAt;
 
   const MoneyRecord({
     required this.id,
@@ -16,16 +18,31 @@ class MoneyRecord {
     required this.amount,
     required this.date,
     this.note = '',
-  });
+    DateTime? createdAt,
+    DateTime? updatedAt,
+  }) : createdAt = createdAt ?? date,
+       updatedAt = updatedAt ?? createdAt ?? date;
 
-  factory MoneyRecord.fromJson(Map<String, dynamic> json) => MoneyRecord(
-    id: json['id'],
-    category: findCategory(json['category']),
-    currency: Currency.values.byName(json['currency']),
-    amount: json['amount'],
-    date: DateTime.parse(json['date']),
-    note: json['note'],
-  );
+  factory MoneyRecord.fromJson(
+    Map<String, dynamic> json, {
+    Iterable<Category> availableCategories = categories,
+  }) {
+    final date = DateTime.parse(json['date']);
+    return MoneyRecord(
+      id: json['id'],
+      category: findCategory(json['category'], available: availableCategories),
+      currency: Currency.values.byName(json['currency']),
+      amount: json['amount'],
+      date: date,
+      note: json['note'],
+      createdAt: json['createdAt'] == null
+          ? date
+          : DateTime.parse(json['createdAt']),
+      updatedAt: json['updatedAt'] == null
+          ? date
+          : DateTime.parse(json['updatedAt']),
+    );
+  }
 
   Map<String, dynamic> toJson() => {
     'id': id,
@@ -34,6 +51,8 @@ class MoneyRecord {
     'amount': amount,
     'date': date.toIso8601String(),
     'note': note,
+    'createdAt': createdAt.toIso8601String(),
+    'updatedAt': updatedAt.toIso8601String(),
   };
 
   RecordType get type => category.type;
