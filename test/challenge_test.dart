@@ -46,7 +46,7 @@ void main() {
   final decemberEnd = DateTime(2026, 12, 31, 23, 59);
 
   Challenge create(int limit, DateTime now, DateTime end) =>
-      challengeService.createChallenge(
+      challengeService.saveChallenge(
         name: 'Eat at home',
         category: food,
         currency: Currency.usd,
@@ -173,10 +173,122 @@ void main() {
     });
   });
 
+  test('C10 a start can be in the past or later', () {
+    final today = DateTime(2026, 12, 22);
+    final january = DateTime(2027, 1, 1);
+    Challenge from(DateTime start, DateTime end) =>
+        challengeService.saveChallenge(
+          name: 'Eat at home',
+          category: food,
+          currency: Currency.usd,
+          limit: 1000,
+          now: today,
+          start: start,
+          end: end,
+        );
+    spend(700, DateTime(2026, 12, 5));
+    final past = from(december, decemberEnd);
+    expect(challengeService.getChallengeSpent(past, today), 700);
+    expect(() => from(december, decemberEnd), throwsStateError);
+
+    // The next month does not touch December, so the same category is fine
+    final next = from(january, DateTime(2027, 1, 31));
+    spend(5000, DateTime(2027, 1, 2));
+    expect(challengeService.getStatus(next, today), ChallengeStatus.upcoming);
+    expect(
+      challengeService.getStatus(next, DateTime(2027, 1, 2)),
+      ChallengeStatus.failed,
+    );
+    expect(() => from(january, january), throwsArgumentError);
+  });
+
+  test('C11 edit keeps the id, and a finished challenge cannot change', () {
+    final today = DateTime(2026, 12, 22);
+    final challenge = create(1000, today, decemberEnd);
+    spend(1500, DateTime(2026, 12, 5)); // before the first start
+    void edit(int limit, {Category? category, DateTime? now, DateTime? end}) =>
+        challengeService.saveChallenge(
+          id: challenge.id,
+          name: 'Cook',
+          category: category ?? food,
+          currency: Currency.usd,
+          limit: limit,
+          now: now ?? today,
+          start: december,
+          end: end ?? decemberEnd,
+          note: 'New',
+        );
+    edit(2000); // the same category is fine for itself
+    final changed = challengeService.getAll().single;
+    expect(changed.id, challenge.id);
+    expect(changed.name, 'Cook');
+    expect(changed.note, 'New');
+    expect(changed.limit, 2000);
+    expect(challengeService.getChallengeSpent(changed, today), 1500);
+
+    expect(() => edit(0), throwsArgumentError);
+    expect(() => edit(2000, end: today), throwsArgumentError);
+    challengeService.saveChallenge(
+      name: 'Bus',
+      category: categories[1],
+      currency: Currency.usd,
+      limit: 1000,
+      now: today,
+      end: decemberEnd,
+    );
+    expect(() => edit(2000, category: categories[1]), throwsStateError);
+    expect(
+      () => edit(2000, now: DateTime(2027, 1, 1), end: DateTime(2027, 2, 1)),
+      throwsStateError,
+    );
+    expect(challengeService.getAll().first.limit, 2000);
+  });
+
+  testWidgets('C12 tap a card to edit it, a finished one stays', (
+    tester,
+  ) async {
+    Future<void> tapText(String text) async {
+      await tester.pumpAndSettle(); // the text box scrolls first
+      await tester.ensureVisible(find.text(text).last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(text).last);
+      await tester.pumpAndSettle();
+    }
+
+    final now = DateTime.now();
+    spend(400, now);
+    create(1000, now, DateTime(now.year + 1));
+    router.go('/challenges');
+    await tester.pumpWidget(const LomhoApp());
+    await tester.pumpAndSettle();
+    await tapText('Eat at home');
+    expect(find.text('Edit Challenge'), findsOne);
+    expect(find.text('Saving Goal'), findsNothing); // the type cannot change
+    expect(find.text('Food'), findsOne);
+    expect(find.text('Start Date *'), findsOne);
+
+    await tester.enterText(find.byType(MoneyField), '3');
+    await tapText('Save');
+    expect(find.text('You already spent \$4.00'), findsOne);
+    await tester.enterText(find.byType(MoneyField), '20');
+    await tester.enterText(find.byType(TextFormField).first, 'Cook more');
+    await tapText('Save');
+    expect(find.text('Cook more'), findsOne);
+    expect(find.text('\$4.00 / \$20.00'), findsOne);
+
+    spend(1700, now); // over the limit
+    await tapText('Account');
+    await tapText('Challenge');
+    await tapText('Cook more');
+    expect(find.text('Edit Challenge'), findsNothing);
+    expect(find.text('A finished challenge cannot be changed'), findsOne);
+  });
+
   testWidgets('C7 create with errors, then the card, then delete', (
     tester,
   ) async {
     Future<void> tapText(String text) async {
+      await tester.pumpAndSettle(); // the text box scrolls first
       await tester.ensureVisible(find.text(text).last); // scrolls to it
       await tester.pumpAndSettle();
       await tester.tap(find.text(text).last);
@@ -201,7 +313,7 @@ void main() {
     await tapText('Food');
     await tester.enterText(find.byType(MoneyField), '3');
     await tester.pumpAndSettle();
-    expect(find.text('You already spent \$4.00 today'), findsOne);
+    expect(find.text('You already spent \$4.00'), findsOne);
     await tester.enterText(find.byType(MoneyField), '10');
     // The two boxes of the time dialog: hour and minute
     final timeBoxes = find.descendant(
@@ -209,11 +321,11 @@ void main() {
       matching: find.byType(TextField),
     );
     // An end that is already over
-    await tester.tap(find.byIcon(Icons.calendar_today));
+    await tester.tap(find.byIcon(Icons.calendar_today).last);
     await tester.pumpAndSettle();
     await tapText('${DateTime.now().day}');
     await tapText('OK');
-    await tester.tap(find.byIcon(Icons.access_time));
+    await tester.tap(find.byIcon(Icons.access_time).last);
     await tester.pumpAndSettle();
     await tester.enterText(timeBoxes.at(0), '12');
     await tester.enterText(timeBoxes.at(1), '00');
@@ -221,7 +333,7 @@ void main() {
     await tapText('OK');
     await tapText('Create');
     expect(find.text('Choose a time after now'), findsOne);
-    await tester.tap(find.byIcon(Icons.access_time));
+    await tester.tap(find.byIcon(Icons.access_time).last);
     await tester.pumpAndSettle();
     await tester.enterText(timeBoxes.at(0), '11');
     await tester.enterText(timeBoxes.at(1), '59');

@@ -4,7 +4,7 @@ import '../../../theme/app_colors.dart';
 import '../../../widgets/error_message.dart';
 import '../../../widgets/downward_menu.dart';
 
-/// One of the small dropdowns of Add Record: Account and Currency.
+/// The small Account dropdown of Add Record.
 /// T is the type of the value.
 class SmallDropdown<T> extends StatelessWidget {
   const SmallDropdown({
@@ -26,7 +26,7 @@ class SmallDropdown<T> extends StatelessWidget {
   Widget build(BuildContext context) {
     return SmallBox(
       label: label,
-      padding: 16, // the open list has the same width as the box
+      padding: 0, // so the open list is as wide as the box
       error: error,
       child: DownwardMenu<T>(
         values: options.keys.toList(growable: false),
@@ -35,17 +35,20 @@ class SmallDropdown<T> extends StatelessWidget {
           onTap: select,
           child: Container(
             width: double.infinity,
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
             child: options[option]!,
           ),
         ),
-        child: Row(
-          children: [
-            Expanded(
-              child: value == null ? const Text('Select') : options[value]!,
-            ),
-            SmallBox.arrow,
-          ],
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Row(
+            children: [
+              Expanded(
+                child: value == null ? const Text('Select') : options[value]!,
+              ),
+              SmallBox.arrow,
+            ],
+          ),
         ),
       ),
     );

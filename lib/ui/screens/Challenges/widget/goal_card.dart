@@ -6,9 +6,15 @@ import 'progress_card.dart';
 
 /// One saving goal on the Challenges screen.
 class GoalCard extends StatelessWidget {
-  const GoalCard({super.key, required this.goal, required this.onDelete});
+  const GoalCard({
+    super.key,
+    required this.goal,
+    required this.onTap,
+    required this.onDelete,
+  });
 
   final SavingGoal goal;
+  final VoidCallback onTap;
   final VoidCallback onDelete;
 
   @override
@@ -31,10 +37,12 @@ class GoalCard extends StatelessWidget {
       amount: saved,
       limit: goal.target,
       amountText: '$savedText / $targetText',
+      start: goal.start,
       end: goal.end,
       moneyText: left <= 0
           ? 'Target reached'
           : '${goal.currency.format(left)} to go',
+      onTap: onTap,
       onDelete: onDelete,
     );
   }

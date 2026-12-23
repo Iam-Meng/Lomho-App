@@ -49,7 +49,7 @@ void main() {
       date: today,
       note: 'Lunch ៛',
     );
-    ChallengeService(storage, accounts).createChallenge(
+    ChallengeService(storage, accounts).saveChallenge(
       name: 'Eat at home',
       category: food,
       currency: Currency.usd,
@@ -120,7 +120,7 @@ void main() {
       date: today,
     );
     records.deleteRecord(cash.id, record.id);
-    final challenge = challenges.createChallenge(
+    final challenge = challenges.saveChallenge(
       name: 'Eat at home',
       category: food,
       currency: Currency.usd,
@@ -156,7 +156,7 @@ void main() {
       amount: 100,
       date: today,
     );
-    ChallengeService(storage, accounts).createChallenge(
+    ChallengeService(storage, accounts).saveChallenge(
       name: 'Pet supplies',
       category: pets,
       currency: Currency.usd,

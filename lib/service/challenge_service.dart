@@ -12,35 +12,64 @@ class ChallengeService {
 
   List<Challenge> getAll() => List.unmodifiable(_storage.challenges);
 
-  /// Starts a challenge. It counts the expenses from today until the end.
-  Challenge createChallenge({
+  /// Adds a challenge, or changes the one with this id.
+  /// A finished challenge keeps its result, so it cannot be changed.
+  Challenge saveChallenge({
+    String? id, // null for a new challenge
     required String name,
     required Category category,
     required Currency currency,
     required int limit,
     required DateTime now,
+    DateTime? start, // null is 00:00 today
     required DateTime end,
     String note = '',
   }) {
-    if (name.trim().isEmpty) throw ArgumentError('Name cannot be empty');
-    if (limit <= 0) throw ArgumentError('Limit must be greater than zero');
-    if (!end.isAfter(now)) throw ArgumentError('End must be after now');
-    if (hasChallenge(category, now)) {
-      throw StateError('This category already has a challenge');
+    final int index = _storage.challenges.indexWhere((old) => old.id == id);
+    if (index >= 0 && isFinished(_storage.challenges[index], now)) {
+      throw StateError('A finished challenge cannot be changed');
     }
     final challenge = Challenge(
-      id: _storage.nextId(),
+      id: id ?? _storage.nextId(),
       name: name.trim(),
       category: category,
       currency: currency,
       limit: limit,
-      start: DateTime(now.year, now.month, now.day),
+      start: start ?? DateTime(now.year, now.month, now.day),
       end: end,
       note: note.trim(),
     );
-    _storage.challenges.add(challenge);
+    _check(challenge, now);
+    if (index >= 0) {
+      _storage.challenges[index] = challenge;
+    } else {
+      _storage.challenges.add(challenge);
+    }
     _storage.save();
     return challenge;
+  }
+
+  // The rules for both a new and a changed challenge.
+  void _check(Challenge challenge, DateTime now) {
+    if (challenge.name.isEmpty) throw ArgumentError('Name cannot be empty');
+    if (challenge.limit <= 0) {
+      throw ArgumentError('Limit must be greater than zero');
+    }
+    if (!challenge.end.isAfter(now)) {
+      throw ArgumentError('End must be after now');
+    }
+    if (!challenge.end.isAfter(challenge.start)) {
+      throw ArgumentError('End must be after start');
+    }
+    if (hasChallenge(
+      challenge.category,
+      challenge.start,
+      challenge.end,
+      now,
+      exceptId: challenge.id,
+    )) {
+      throw StateError('This category already has a challenge');
+    }
   }
 
   void deleteChallenge(String id) {
@@ -54,11 +83,22 @@ class ChallengeService {
   }
 
   /// Only one challenge at a time for each category.
-  bool hasChallenge(Category category, DateTime now) {
+  /// When editing, exceptId is the challenge itself.
+  bool hasChallenge(
+    Category category,
+    DateTime start,
+    DateTime end,
+    DateTime now, {
+    String? exceptId,
+  }) {
     for (final challenge in _storage.challenges) {
-      if (challenge.category.id == category.id && !challenge.isOver(now)) {
-        return true;
-      }
+      if (challenge.id == exceptId) continue;
+      if (challenge.category.id != category.id) continue;
+      if (challenge.isOver(now)) continue;
+      // One ends before the other starts, so both are fine
+      if (challenge.end.isBefore(start)) continue;
+      if (end.isBefore(challenge.start)) continue;
+      return true;
     }
     return false;
   }
@@ -118,7 +158,15 @@ class ChallengeService {
     if (changed && persist) _storage.save();
   }
 
+  /// Completed or failed.
+  bool isFinished(Challenge challenge, DateTime now) {
+    final ChallengeStatus status = getStatus(challenge, now);
+    return status == ChallengeStatus.completed ||
+        status == ChallengeStatus.failed;
+  }
+
   ChallengeStatus getStatus(Challenge challenge, DateTime now) {
+    if (challenge.isUpcoming(now)) return ChallengeStatus.upcoming;
     final int spent = getChallengeSpent(challenge, now);
     if (spent > challenge.limit) return ChallengeStatus.failed;
     if (challenge.isOver(now)) return ChallengeStatus.completed;

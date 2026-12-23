@@ -415,8 +415,7 @@ void main() {
     await tapText(tester, 'Cash');
     await tapText(tester, 'Select');
     await tapText(tester, 'Salary');
-    await tapText(tester, 'USD');
-    await tapText(tester, 'KHR');
+    await tapText(tester, 'KHR  ៛');
     await pressKeys(tester, '50000');
     await tapSave(tester);
     expect(cash.balanceOf(Currency.khr), 50000);

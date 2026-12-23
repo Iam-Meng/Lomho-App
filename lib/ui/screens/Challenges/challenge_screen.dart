@@ -6,6 +6,7 @@ import '../../../model/saving_goal.dart';
 import '../../../service/app_services.dart';
 import '../../theme/app_colors.dart';
 import '../../widgets/confirm_dialog.dart';
+import '../../widgets/error_message.dart';
 import '../../widgets/home_navigation.dart';
 import '../../widgets/title_bar.dart';
 import 'widget/challenge_card.dart';
@@ -21,10 +22,26 @@ class ChallengeScreen extends StatefulWidget {
 
 class _ChallengeScreenState extends State<ChallengeScreen> {
   // Opens the form, then shows the list again because it may have changed.
-  Future<void> _create() async {
-    await context.push('/create-challenge');
+  Future<void> _openForm(String path) async {
+    await context.push(path);
     if (!mounted) return;
     setState(() {});
+  }
+
+  void _edit(Challenge challenge) {
+    if (challengeService.isFinished(challenge, DateTime.now())) {
+      showErrorMessage(context, 'A finished challenge cannot be changed');
+    } else {
+      _openForm('/edit-challenge/${challenge.id}');
+    }
+  }
+
+  void _editGoal(SavingGoal goal) {
+    if (goalService.isFinished(goal, DateTime.now())) {
+      showErrorMessage(context, 'A finished challenge cannot be changed');
+    } else {
+      _openForm('/edit-goal/${goal.id}');
+    }
   }
 
   Future<void> _delete(Challenge challenge) async {
@@ -60,7 +77,10 @@ class _ChallengeScreenState extends State<ChallengeScreen> {
       appBar: titleBar(
         'Challenges',
         actions: [
-          TextButton(onPressed: _create, child: const Text('Create')),
+          TextButton(
+            onPressed: () => _openForm('/create-challenge'),
+            child: const Text('Create'),
+          ),
           const SizedBox(width: 8),
         ],
       ),
@@ -79,11 +99,16 @@ class _ChallengeScreenState extends State<ChallengeScreen> {
                 for (final challenge in challenges.reversed)
                   ChallengeCard(
                     challenge: challenge,
+                    onTap: () => _edit(challenge),
                     onDelete: () => _delete(challenge),
                   ),
                 if (goals.isNotEmpty) _buildTitle('Saving Goal', goals.length),
                 for (final goal in goals.reversed)
-                  GoalCard(goal: goal, onDelete: () => _deleteGoal(goal)),
+                  GoalCard(
+                    goal: goal,
+                    onTap: () => _editGoal(goal),
+                    onDelete: () => _deleteGoal(goal),
+                  ),
               ],
             ),
       bottomNavigationBar: HomeNavigation(

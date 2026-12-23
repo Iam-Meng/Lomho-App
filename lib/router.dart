@@ -10,7 +10,7 @@ import 'ui/screens/Settings/edit_profile_screen.dart';
 import 'ui/screens/Accounts/account_screen.dart';
 import 'ui/screens/Accounts/account_form_screen.dart';
 import 'ui/screens/Challenges/challenge_screen.dart';
-import 'ui/screens/Challenges/create_challenge_screen.dart';
+import 'ui/screens/Challenges/challenge_form_screen.dart';
 
 final router = GoRouter(
   initialLocation: '/',
@@ -29,7 +29,16 @@ final router = GoRouter(
     GoRoute(path: '/challenges', builder: (c, s) => const ChallengeScreen()),
     GoRoute(
       path: '/create-challenge',
-      builder: (c, s) => const CreateChallengeScreen(),
+      builder: (c, s) => const ChallengeFormScreen(),
+    ),
+    GoRoute(
+      path: '/edit-challenge/:id',
+      builder: (c, s) =>
+          ChallengeFormScreen(challengeId: s.pathParameters['id']),
+    ),
+    GoRoute(
+      path: '/edit-goal/:id',
+      builder: (c, s) => ChallengeFormScreen(goalId: s.pathParameters['id']),
     ),
     GoRoute(path: '/settings', builder: (c, s) => const SettingsScreen()),
     GoRoute(

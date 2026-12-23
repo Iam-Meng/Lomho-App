@@ -6,6 +6,7 @@ import '../../../model/category.dart';
 import '../../../model/currency.dart';
 import '../../../service/app_services.dart';
 import '../../../service/setting_service.dart';
+import '../../theme/app_colors.dart';
 import '../../widgets/date_time_buttons.dart';
 import '../../widgets/error_message.dart';
 import '../../widgets/money_field.dart';
@@ -198,12 +199,12 @@ class _AddRecordScreenState extends State<AddRecordScreen> {
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(20, 18, 20, 12),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(
-                flex: 3,
                 child: SmallDropdown<Account>(
                   label: 'Account',
                   value: _account,
@@ -216,21 +217,7 @@ class _AddRecordScreenState extends State<AddRecordScreen> {
                 ),
               ),
               const SizedBox(width: 8),
-              SizedBox(
-                width: 80,
-                child: SmallDropdown<Currency>(
-                  label: 'Currency',
-                  value: _calculator.currency,
-                  options: {
-                    for (final currency in Currency.values)
-                      currency: _buildOption(currency.name.toUpperCase()),
-                  },
-                  onChanged: _changeCurrency,
-                ),
-              ),
-              const SizedBox(width: 8),
               Expanded(
-                flex: 4,
                 child: CategoryPicker(
                   type: _type,
                   value: _category,
@@ -241,6 +228,10 @@ class _AddRecordScreenState extends State<AddRecordScreen> {
             ],
           ),
           const SizedBox(height: 12),
+          _buildLabel('Currency'),
+          _buildCurrency(),
+          const SizedBox(height: 12),
+          _buildLabel('Date and Time'),
           DateTimeButtons(
             value: _date,
             firstDate: DateTime(2020),
@@ -251,6 +242,39 @@ class _AddRecordScreenState extends State<AddRecordScreen> {
           NoteBox(controller: _noteController),
         ],
       ),
+    );
+  }
+
+  Widget _buildLabel(String text) {
+    return Padding(
+      padding: const EdgeInsets.only(left: 2, bottom: 6),
+      child: Text(
+        text,
+        style: const TextStyle(
+          color: AppColors.textSecondary,
+          fontSize: 12,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+    );
+  }
+
+  // Two boxes, USD and KHR. The chosen one is dark.
+  Widget _buildCurrency() {
+    return Row(
+      children: [
+        for (final currency in Currency.values)
+          Expanded(
+            child: SizedBox(
+              height: 44, // the same as the Account box
+              child: TabButton(
+                label: '${currency.name.toUpperCase()}  ${currency.symbol}',
+                isSelected: _calculator.currency == currency,
+                onPressed: () => _changeCurrency(currency),
+              ),
+            ),
+          ),
+      ],
     );
   }
 

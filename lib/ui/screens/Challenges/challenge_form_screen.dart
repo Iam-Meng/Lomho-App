@@ -6,6 +6,7 @@ import '../../../model/challenge.dart';
 import '../../../model/currency.dart';
 import '../../../service/app_services.dart';
 import '../../../service/setting_service.dart';
+import '../../widgets/button_pair.dart';
 import '../../widgets/date_time_buttons.dart';
 import '../../widgets/dropdown_box.dart';
 import '../../widgets/error_message.dart';
@@ -14,19 +15,23 @@ import '../../widgets/money_field.dart';
 import '../../widgets/title_bar.dart';
 import 'widget/type_cards.dart';
 
-/// The form for a new challenge. It has two types:
-/// Saving Budget is a limit for one category until the end date.
+/// Used for both Create Challenge and Edit Challenge. It has two types:
+/// Saving Budget is a limit for one category, from the start to the end.
 /// Saving Goal is an amount to reach in a Saving account.
-class CreateChallengeScreen extends StatefulWidget {
-  const CreateChallengeScreen({super.key});
+class ChallengeFormScreen extends StatefulWidget {
+  const ChallengeFormScreen({super.key, this.challengeId, this.goalId});
+
+  // Both are null when we create a new challenge
+  final String? challengeId; // the Saving Budget to edit
+  final String? goalId; // the Saving Goal to edit
 
   @override
-  State<CreateChallengeScreen> createState() => _CreateChallengeScreenState();
+  State<ChallengeFormScreen> createState() => _ChallengeFormScreenState();
 }
 
-class _CreateChallengeScreenState extends State<CreateChallengeScreen> {
+class _ChallengeFormScreenState extends State<ChallengeFormScreen> {
   final _formKey = GlobalKey<FormState>();
-  bool _hasError = false; // true when Create found a mistake
+  bool _hasError = false; // true when Save found a mistake
   final TextEditingController _nameController = TextEditingController();
   final TextEditingController _limitController = TextEditingController();
   final TextEditingController _noteController = TextEditingController();
@@ -34,12 +39,21 @@ class _CreateChallengeScreenState extends State<CreateChallengeScreen> {
   Category? _category;
   String? _accountId;
   Currency _currency = Currency.usd;
+  DateTime _start = DateUtils.dateOnly(DateTime.now()); // 00:00 today
   DateTime _end = endOfMonth(DateTime.now());
+
+  bool get _isEditing => widget.challengeId != null || widget.goalId != null;
 
   @override
   void initState() {
     super.initState();
-    _loadCurrency();
+    if (widget.challengeId != null) {
+      _fillChallenge();
+    } else if (widget.goalId != null) {
+      _fillGoal();
+    } else {
+      _loadCurrency();
+    }
   }
 
   @override
@@ -50,7 +64,35 @@ class _CreateChallengeScreenState extends State<CreateChallengeScreen> {
     super.dispose();
   }
 
-  // Starts with the default currency chosen in Settings.
+  // Edit: starts with the current values.
+  void _fillChallenge() {
+    final challenge = challengeService.getAll().firstWhere(
+      (challenge) => challenge.id == widget.challengeId,
+    );
+    _nameController.text = challenge.name;
+    _limitController.text = challenge.currency.formatNumber(challenge.limit);
+    _noteController.text = challenge.note;
+    _category = challenge.category;
+    _currency = challenge.currency;
+    _start = challenge.start;
+    _end = challenge.end;
+  }
+
+  void _fillGoal() {
+    final goal = goalService.getAll().firstWhere(
+      (goal) => goal.id == widget.goalId,
+    );
+    _isGoal = true;
+    _nameController.text = goal.name;
+    _limitController.text = goal.currency.formatNumber(goal.target);
+    _noteController.text = goal.note;
+    _accountId = goal.accountId;
+    _currency = goal.currency;
+    _start = goal.start;
+    _end = goal.end;
+  }
+
+  // Create: starts with the default currency chosen in Settings.
   Future<void> _loadCurrency() async {
     final currency = await SettingsService().loadCurrency();
     if (!mounted) return;
@@ -90,7 +132,13 @@ class _CreateChallengeScreenState extends State<CreateChallengeScreen> {
 
   String? _validateCategory(Category? category) {
     if (category == null) return 'Choose a category';
-    if (challengeService.hasChallenge(category, DateTime.now())) {
+    if (challengeService.hasChallenge(
+      category,
+      _start,
+      _end,
+      DateTime.now(),
+      exceptId: widget.challengeId,
+    )) {
       return 'This category already has a challenge';
     }
     return null;
@@ -99,7 +147,7 @@ class _CreateChallengeScreenState extends State<CreateChallengeScreen> {
   String? _validateAccount(String? accountId) {
     if (_savingAccounts().isEmpty) return 'Create a Saving account first';
     if (accountId == null) return 'Choose an account';
-    if (goalService.hasGoal(accountId)) {
+    if (goalService.hasGoal(accountId, exceptId: widget.goalId)) {
       return 'This account already has a goal';
     }
     return null;
@@ -122,16 +170,13 @@ class _CreateChallengeScreenState extends State<CreateChallengeScreen> {
     if (_category == null) return null;
 
     // The challenge would fail immediately
-    final DateTime now = DateTime.now();
     final int spent = challengeService.getSpent(
       _category!,
-      DateTime(now.year, now.month, now.day), // 00:00 today
-      now,
+      _start,
+      _end,
       _currency,
     );
-    if (spent > limit) {
-      return 'You already spent ${_currency.format(spent)} today';
-    }
+    if (spent > limit) return 'You already spent ${_currency.format(spent)}';
     return null;
   }
 
@@ -143,53 +188,74 @@ class _CreateChallengeScreenState extends State<CreateChallengeScreen> {
     return null;
   }
 
-  void _create() {
+  String? _validateDates(DateTime now) {
+    if (!_end.isAfter(now)) return 'Choose a time after now';
+    if (!_end.isAfter(_start)) return 'End must be after start';
+    return null;
+  }
+
+  void _save() {
     final DateTime now = DateTime.now();
     // validate shows the errors, so it must always run
-    final bool isValid = _formKey.currentState!.validate() && _end.isAfter(now);
+    final bool isValid =
+        _formKey.currentState!.validate() && _validateDates(now) == null;
     setState(() {
       _hasError = !isValid;
     });
     if (!isValid) return;
 
-    if (_isGoal) {
-      goalService.createGoal(
-        name: _nameController.text,
-        accountId: _accountId!,
-        currency: _currency,
-        target: _currency.parse(_limitController.text)!,
-        now: now,
-        end: _end,
-        note: _noteController.text,
-      );
-    } else {
-      challengeService.createChallenge(
-        name: _nameController.text,
-        category: _category!,
-        currency: _currency,
-        limit: _currency.parse(_limitController.text)!,
-        now: now,
-        end: _end,
-        note: _noteController.text,
-      );
+    final int amount = _currency.parse(_limitController.text)!;
+    try {
+      if (_isGoal) {
+        goalService.saveGoal(
+          id: widget.goalId,
+          name: _nameController.text,
+          accountId: _accountId!,
+          currency: _currency,
+          target: amount,
+          now: now,
+          start: _start,
+          end: _end,
+          note: _noteController.text,
+        );
+      } else {
+        challengeService.saveChallenge(
+          id: widget.challengeId,
+          name: _nameController.text,
+          category: _category!,
+          currency: _currency,
+          limit: amount,
+          now: now,
+          start: _start,
+          end: _end,
+          note: _noteController.text,
+        );
+      }
+    } on StateError catch (error) {
+      showErrorMessage(context, error.message); // it finished while editing
+      return;
     }
     Navigator.of(context).pop();
   }
 
   @override
   Widget build(BuildContext context) {
-    final DateTime today = DateTime.now();
+    final DateTime now = DateTime.now();
+    final DateTime lastDate = DateTime(now.year + 5, 12, 31);
+    final String? dateError = _hasError ? _validateDates(now) : null;
 
     return Scaffold(
-      appBar: titleBar('Create Challenge'),
+      appBar: titleBar(_isEditing ? 'Edit Challenge' : 'Create Challenge'),
       body: SafeArea(
         child: ScrollForm(
           formKey: _formKey,
           hasError: _hasError,
           children: [
-            const FieldLabel('Choose challenge type'),
-            TypeCards(isGoal: _isGoal, onChanged: _changeType),
-            const SizedBox(height: 16),
+            if (!_isEditing) ...[
+              const FieldLabel('Choose challenge type'),
+              TypeCards(isGoal: _isGoal, onChanged: _changeType),
+              const SizedBox(height: 16),
+            ],
             const FieldLabel('Name *'),
             TextFormField(
               controller: _nameController,
@@ -224,15 +290,22 @@ class _CreateChallengeScreenState extends State<CreateChallengeScreen> {
               onCurrencyChanged: _changeCurrency,
             ),
             const SizedBox(height: 16),
-            const FieldLabel('End date and time *'),
+            const FieldLabel('Start Date *'),
+            DateTimeButtons(
+              value: _start,
+              firstDate: DateTime(2020),
+              lastDate: lastDate,
+              onChanged: (start) => setState(() => _start = start),
+            ),
+            const SizedBox(height: 16),
+            const FieldLabel('End Date *'),
             DateTimeButtons(
               value: _end,
-              firstDate: DateTime(today.year, today.month, today.day),
-              lastDate: DateTime(today.year + 5, 12, 31),
+              firstDate: DateUtils.dateOnly(now),
+              lastDate: lastDate,
               onChanged: (end) => setState(() => _end = end),
             ),
-            if (_hasError && !_end.isAfter(DateTime.now()))
-              const ErrorText('Choose a time after now', left: 16),
+            if (dateError != null) ErrorText(dateError, left: 16),
             const SizedBox(height: 16),
             const FieldLabel('Note'),
             TextFormField(
@@ -242,16 +315,24 @@ class _CreateChallengeScreenState extends State<CreateChallengeScreen> {
               decoration: boxDecoration('Add note'),
             ),
             const SizedBox(height: 32),
-            Center(
-              child: FilledButton(
-                onPressed: _create,
-                style: FilledButton.styleFrom(
-                  // Half of the screen width, the same as in Account
-                  fixedSize: Size(MediaQuery.sizeOf(context).width / 2, 52),
+            if (_isEditing)
+              ButtonPair(
+                leftLabel: 'Discard',
+                onLeft: () => Navigator.of(context).pop(),
+                rightLabel: 'Save',
+                onRight: _save,
+              )
+            else
+              Center(
+                child: FilledButton(
+                  onPressed: _save,
+                  style: FilledButton.styleFrom(
+                    // Half of the screen width, the same as in Account
+                    fixedSize: Size(MediaQuery.sizeOf(context).width / 2, 52),
+                  ),
+                  child: const Text('Create'),
                 ),
-                child: const Text('Create'),
               ),
-            ),
           ],
         ),
       ),

@@ -2,6 +2,7 @@ import 'category.dart';
 import 'currency.dart';
 
 enum ChallengeStatus {
+  upcoming('Upcoming'), // the start is later than now
   ongoing('Ongoing'),
   completed('Completed'),
   failed('Failed');
@@ -23,7 +24,7 @@ class Challenge {
   final Category category;
   final Currency currency;
   final int limit;
-  final DateTime start; // 00:00 of the day it was created
+  final DateTime start;
   final DateTime end;
   final String note;
   int? completedSpent;
@@ -77,4 +78,6 @@ class Challenge {
   };
 
   bool isOver(DateTime now) => now.isAfter(end);
+
+  bool isUpcoming(DateTime now) => now.isBefore(start);
 }

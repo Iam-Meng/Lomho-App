@@ -17,8 +17,11 @@ class CalculatorKeypad extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Lower keys on a small phone, so the date and time stay visible
+    final bool isSmall = MediaQuery.sizeOf(context).height < 650;
+
     return Container(
-      height: 216,
+      height: isSmall ? 156 : 216,
       decoration: const BoxDecoration(
         color: AppColors.surface,
         border: Border(top: BorderSide(color: AppColors.border)),

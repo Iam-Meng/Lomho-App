@@ -9,10 +9,12 @@ class ChallengeCard extends StatelessWidget {
   const ChallengeCard({
     super.key,
     required this.challenge,
+    required this.onTap,
     required this.onDelete,
   });
 
   final Challenge challenge;
+  final VoidCallback onTap;
   final VoidCallback onDelete;
 
   @override
@@ -40,11 +42,13 @@ class ChallengeCard extends StatelessWidget {
       amount: shown,
       limit: challenge.limit,
       amountText: '$spentText / $limitText',
+      start: challenge.start,
       end: challenge.end,
       // left is negative when the user spent too much
       moneyText: left >= 0
           ? '${challenge.currency.format(left)} left'
           : 'Over the limit',
+      onTap: onTap,
       onDelete: onDelete,
     );
   }

@@ -12,6 +12,7 @@ class AddRecordHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       height: 58,
+      padding: const EdgeInsets.symmetric(horizontal: 12),
       decoration: const BoxDecoration(
         color: AppColors.surface,
         border: Border(bottom: BorderSide(color: AppColors.border)),

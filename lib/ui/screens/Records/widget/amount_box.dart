@@ -32,7 +32,7 @@ class AmountBox extends StatelessWidget {
         children: [
           Container(
             width: double.infinity,
-            padding: const EdgeInsets.symmetric(vertical: 13, horizontal: 8),
+            padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
               color: AppColors.surface,
               // The same dark line as a text box the user clicked on

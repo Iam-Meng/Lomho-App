@@ -26,9 +26,9 @@ class StorageService {
     orElse: () => throw ArgumentError('Account not found: $id'),
   );
 
-  bool hasGoal(String accountId) {
+  bool hasGoal(String accountId, {String? exceptId}) {
     for (final goal in goals) {
-      if (goal.accountId == accountId) return true;
+      if (goal.accountId == accountId && goal.id != exceptId) return true;
     }
     return false;
   }

@@ -40,7 +40,7 @@ void main() {
   );
 
   test('G1 a transfer moves the goal, both currencies count', () {
-    final goal = goalService.createGoal(
+    final goal = goalService.saveGoal(
       name: 'Laptop',
       accountId: savings.id,
       currency: Currency.usd,
@@ -62,7 +62,7 @@ void main() {
   });
 
   test('G7 a finished goal stops counting', () {
-    SavingGoal create() => goalService.createGoal(
+    SavingGoal create() => goalService.saveGoal(
       name: 'Laptop',
       accountId: savings.id,
       currency: Currency.usd,
@@ -99,7 +99,7 @@ void main() {
   });
 
   test('G2 a wrong goal is not created', () {
-    void create(String accountId, int target) => goalService.createGoal(
+    void create(String accountId, int target) => goalService.saveGoal(
       name: 'Laptop',
       accountId: accountId,
       currency: Currency.usd,
@@ -114,7 +114,7 @@ void main() {
   });
 
   test('G3 an account with a goal cannot be deleted or change type', () {
-    final goal = goalService.createGoal(
+    final goal = goalService.saveGoal(
       name: 'Laptop',
       accountId: savings.id,
       currency: Currency.usd,
@@ -141,7 +141,7 @@ void main() {
   test(
     'G4 goals are saved, and older data without goals still opens',
     () async {
-      goalService.createGoal(
+      goalService.saveGoal(
         name: 'Laptop',
         accountId: savings.id,
         currency: Currency.khr,
@@ -169,10 +169,97 @@ void main() {
     },
   );
 
+  test('G8 edit a goal, and a later start does not count yet', () {
+    final goal = goalService.saveGoal(
+      name: 'Laptop',
+      accountId: savings.id,
+      currency: Currency.usd,
+      target: 2000,
+      now: today,
+      end: end,
+    );
+    void edit(int target, DateTime start) => goalService.saveGoal(
+      id: goal.id,
+      name: 'Phone',
+      accountId: savings.id, // its own account is fine
+      currency: Currency.usd,
+      target: target,
+      now: today,
+      start: start,
+      end: end,
+    );
+    edit(1000, DateTime(2026, 12, 25));
+    saveMoney(1500); // reached, but not started
+    final changed = goalService.getAll().single;
+    expect(changed.id, goal.id);
+    expect(changed.name, 'Phone');
+    expect(goalService.getStatus(changed, today), ChallengeStatus.upcoming);
+    expect(changed.finishedSaved, isNull);
+    expect(
+      goalService.getStatus(changed, DateTime(2026, 12, 25)),
+      ChallengeStatus.completed,
+    );
+    edit(5000, today); // still upcoming today, so it can change
+  });
+
+  test('G9 a finished goal cannot change, older data gets a start', () {
+    final goal = goalService.saveGoal(
+      name: 'Laptop',
+      accountId: savings.id,
+      currency: Currency.usd,
+      target: 1000,
+      now: today,
+      end: end,
+    );
+    saveMoney(1500);
+    expect(
+      () => goalService.saveGoal(
+        id: goal.id,
+        name: 'Laptop',
+        accountId: savings.id,
+        currency: Currency.usd,
+        target: 9000,
+        now: today,
+        start: today,
+        end: end,
+      ),
+      throwsStateError,
+    );
+    final json = goal.toJson()..remove('start');
+    final old = SavingGoal.fromJson(json);
+    expect(old.start.isBefore(old.end), isTrue);
+    expect(old.isUpcoming(DateTime.now()), isFalse);
+  });
+
+  testWidgets('G10 tap a goal to edit it', (tester) async {
+    saveMoney(500);
+    final now = DateTime.now();
+    goalService.saveGoal(
+      name: 'Laptop',
+      accountId: savings.id,
+      currency: Currency.usd,
+      target: 2000,
+      now: now,
+      end: DateTime(now.year + 1),
+    );
+    router.go('/challenges');
+    await tester.pumpWidget(const LomhoApp());
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Laptop'));
+    await tester.pumpAndSettle();
+    expect(find.text('Edit Challenge'), findsOne);
+    await tester.enterText(find.byType(MoneyField), '30');
+    await tester.ensureVisible(find.text('Save'));
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(find.text('\$5.00 / \$30.00'), findsOne);
+  });
+
   testWidgets('G5 create with errors, then the card, then delete', (
     tester,
   ) async {
     Future<void> tapText(String text) async {
+      await tester.pumpAndSettle(); // the text box scrolls first
       await tester.ensureVisible(find.text(text).last); // scrolls to it
       await tester.pumpAndSettle();
       await tester.tap(find.text(text).last);
