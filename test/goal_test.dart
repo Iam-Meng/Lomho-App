@@ -31,15 +31,17 @@ void main() {
     savings = accountService.createAccount('Bank', type: AccountType.saving);
   });
 
-  void saveMoney(int amount) => accountService.transfer(
-    fromId: cash.id,
-    toId: savings.id,
-    fromCurrency: Currency.usd,
-    toCurrency: Currency.usd,
-    amount: amount,
-  );
+  // The user adds an income to the Saving account
+  void saveMoney(int amount, [Currency currency = Currency.usd]) =>
+      recordService.addRecord(
+        accountId: savings.id,
+        category: categories.firstWhere((c) => c.type == RecordType.income),
+        currency: currency,
+        amount: amount,
+        date: today,
+      );
 
-  test('G1 a transfer moves the goal, both currencies count', () {
+  test('G1 an income moves the goal, both currencies count', () {
     final goal = goalService.saveGoal(
       name: 'Laptop',
       accountId: savings.id,
@@ -51,13 +53,7 @@ void main() {
     saveMoney(1500);
     expect(goalService.getSaved(savings.id, Currency.usd), 1500);
     expect(goalService.getStatus(goal, today), ChallengeStatus.ongoing);
-    accountService.transfer(
-      fromId: cash.id,
-      toId: savings.id,
-      fromCurrency: Currency.khr,
-      toCurrency: Currency.khr,
-      amount: 20500, // 5 dollars
-    );
+    saveMoney(20500, Currency.khr); // 5 dollars
     expect(goalService.getStatus(goal, today), ChallengeStatus.completed);
   });
 

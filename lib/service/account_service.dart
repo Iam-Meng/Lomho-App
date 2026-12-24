@@ -68,42 +68,13 @@ class AccountService {
     if (from == Currency.usd) {
       return amount * SettingsService.exchangeRate ~/ 100;
     }
-    // ~/ rounds down, so a transfer never creates extra money
+    // ~/ rounds down, so changing money never creates extra money
     return amount * 100 ~/ SettingsService.exchangeRate;
   }
 
   /// Some $ and some ៛ together, changed to one currency.
   int convertBoth(int usd, int khr, Currency to) =>
       convert(usd, Currency.usd, to) + convert(khr, Currency.khr, to);
-
-  /// Moves money to another account, or to the other currency of the
-  /// same account. amount is in the currency the money leaves in.
-  // shortcut: the balances change but no record is made, add one when the
-  // Records screen can show transfers.
-  void transfer({
-    required String fromId,
-    required String toId,
-    required Currency fromCurrency,
-    required Currency toCurrency,
-    required int amount,
-  }) {
-    final from = _storage.getAccount(fromId);
-    final to = _storage.getAccount(toId);
-    if (from == to && fromCurrency == toCurrency) {
-      throw StateError('Choose a different account or currency');
-    }
-    if (amount <= 0) {
-      throw ArgumentError('Amount must be greater than zero');
-    }
-    if (amount > from.balanceOf(fromCurrency)) {
-      throw StateError('Not enough balance');
-    }
-    final received = convert(amount, fromCurrency, toCurrency);
-    if (received == 0) throw StateError('Amount is too small');
-    from.addAmount(fromCurrency, -amount);
-    to.addAmount(toCurrency, received);
-    _storage.save();
-  }
 
   void renameAccount(String id, String newName) {
     final account = _storage.getAccount(id);

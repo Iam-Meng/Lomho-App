@@ -4,7 +4,7 @@ import '../../model/currency.dart';
 import '../theme/app_colors.dart';
 
 /// The two small buttons: $ and ៛.
-/// Used by the Settings, account form and Transfer screens.
+/// Used by the Settings and account form screens.
 class CurrencySelector extends StatelessWidget {
   const CurrencySelector({
     super.key,

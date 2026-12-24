@@ -118,7 +118,7 @@ void main() {
     });
   });
 
-  group('AccountService: update, default and transfer', () {
+  group('AccountService: update and default', () {
     late Account bank;
 
     setUp(() {
@@ -134,19 +134,6 @@ void main() {
           currency: Currency.khr,
           isDefault: true,
         );
-
-    void transfer(
-      int amount, {
-      String? toId,
-      Currency from = Currency.usd,
-      Currency to = Currency.usd,
-    }) => accounts.transfer(
-      fromId: cash.id,
-      toId: toId ?? bank.id,
-      fromCurrency: from,
-      toCurrency: to,
-      amount: amount,
-    );
 
     // Normal cases
     test('T21 update changes every value', () {
@@ -178,48 +165,10 @@ void main() {
       expect(usd(), 10000);
       expect(bank.isDefault, true);
     });
-    // Normal cases
-    test('T25 transfer updates both balances', () {
-      transfer(2500);
-      expect(usd(), 7500);
-      expect(accounts.getBalance(bank.id, Currency.usd), 2500);
-    });
     // Special cases
-    test('T26 transfer of the whole balance is allowed', () {
-      transfer(10000);
-      expect(usd(), 0);
-    });
-    // Invalid cases
-    test('T27 a wrong transfer changes nothing', () {
-      expect(() => transfer(10001), throwsStateError);
-      expect(() => transfer(0), throwsArgumentError);
-      expect(() => transfer(100, toId: cash.id), throwsStateError);
-      expect(usd(), 10000);
-      expect(accounts.getBalance(bank.id, Currency.usd), 0);
-    });
-    // Normal cases
-    test('T32 transfer USD to KHR in another account', () {
-      transfer(1000, to: Currency.khr); // 10 dollars
-      expect(usd(), 9000);
-      expect(accounts.getBalance(bank.id, Currency.khr), 41000);
-      expect(accounts.getBalance(bank.id, Currency.usd), 0);
-    });
-    // Special cases
-    test('T33 transfer KHR to USD inside the same account', () {
-      transfer(8200, toId: cash.id, from: Currency.khr);
-      expect(accounts.getBalance(cash.id, Currency.khr), 391800);
-      expect(usd(), 10200);
-    });
-    // Special cases
-    test('T34 KHR to USD rounds down, and too small fails', () {
+    test('T34 KHR to USD rounds down', () {
       expect(accounts.convert(81, Currency.khr, Currency.usd), 1);
-      expect(() => transfer(40, from: Currency.khr), throwsStateError);
-      expect(accounts.getBalance(cash.id, Currency.khr), 400000);
-    });
-    // Invalid cases
-    test('T35 the balance is checked in the currency that leaves', () {
-      expect(() => transfer(400001, from: Currency.khr), throwsStateError);
-      expect(accounts.getBalance(cash.id, Currency.khr), 400000);
+      expect(accounts.convert(40, Currency.khr, Currency.usd), 0);
     });
     // Normal cases
     test('T28 delete all accounts', () {

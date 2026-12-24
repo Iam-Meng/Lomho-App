@@ -92,17 +92,8 @@ void main() {
     final bank = accounts.createAccount('Bank');
     final old = accounts.createAccount('Old');
     accounts.deleteAccount(old.id);
-    accounts.transfer(
-      fromId: cash.id,
-      toId: bank.id,
-      fromCurrency: Currency.usd,
-      toCurrency: Currency.usd,
-      amount: 1000,
-    );
     var reopened = await reopen();
     expect(reopened.accounts.length, 2);
-    expect(reopened.accounts[0].balanceOf(Currency.usd), 9000);
-    expect(reopened.accounts[1].balanceOf(Currency.usd), 1000);
 
     accounts.updateAccount(
       bank.id,
